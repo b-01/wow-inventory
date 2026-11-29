@@ -4,7 +4,7 @@
 // every text from the file in with textContent only.
 
 import { byId, element, moneyElement, withClass } from "../dom.js";
-import { characterHref } from "../router.js";
+import { CHARACTER_TAB_LABELS, CHARACTER_TABS, characterHref } from "../router.js";
 import { KEYRING_ID } from "../syndicator.js";
 import { characterDescription } from "./overview.js";
 import { renderPaperDoll } from "./paperdoll.js";
@@ -35,9 +35,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const BANK_MISSING_MESSAGE =
   "Bank not recorded yet. Syndicator updates this when you open the bank.";
 const NO_MAIL_MESSAGE = "No mail recorded. Syndicator updates this when you open a mailbox.";
-
-/** @type {[CharacterTab, string][]} */
-const TABS = [["bags", "Bags"], ["bank", "Bank"], ["equipped", "Equipped"], ["mail", "Mail"]];
 
 /** @type {[BagView, string][]} */
 const VIEWS = [["separate", "Separate"], ["combined", "Combined"]];
@@ -172,8 +169,8 @@ function tabStrip(characterId, active) {
   const nav = element("nav");
   nav.id = "character-tabs";
   nav.setAttribute("aria-label", "Character");
-  nav.append(...TABS.map(([tab, text]) => {
-    const link = element("a", text);
+  nav.append(...CHARACTER_TABS.map((tab) => {
+    const link = element("a", CHARACTER_TAB_LABELS[tab]);
     link.href = characterHref(characterId, tab);
     if (tab === active) link.setAttribute("aria-current", "page");
     return link;

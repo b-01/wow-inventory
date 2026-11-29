@@ -20,8 +20,25 @@ import { EMPTY_SEARCH, PLACE_KINDS } from "./search.js";
 
 /** @typedef {Route["page"]} Page */
 
+/** The tabs of a character's page, in the order they are shown. */
 /** @type {readonly CharacterTab[]} */
-const CHARACTER_TABS = ["bags", "bank", "equipped", "mail"];
+export const CHARACTER_TABS = ["bags", "bank", "equipped", "mail"];
+
+/** @type {Readonly<Record<CharacterTab, string>>} */
+export const CHARACTER_TAB_LABELS = {
+  bags: "Bags",
+  bank: "Bank",
+  equipped: "Equipped",
+  mail: "Mail",
+};
+
+/** @type {Readonly<Record<Exclude<Page, "character">, string>>} */
+const PAGE_TITLES = {
+  overview: "Overview",
+  import: "Import",
+  settings: "Settings",
+  search: "Search",
+};
 
 /**
  * @param {string} hash `location.hash`, e.g. "#/?sort=name" or "" when there is none
@@ -98,6 +115,22 @@ export function pageToShow(route, snapshot, settings) {
     return shown ? "character" : "overview";
   }
   return "overview";
+}
+
+/**
+ * The name of the page that shows, for the browser tab and for screen readers, e.g. "Overview" or
+ * "Alpha Test · Bank" for a character.
+ * @param {Page} page what pageToShow picked for the route
+ * @param {Route} route
+ * @param {Snapshot | null} snapshot
+ * @returns {string}
+ */
+export function pageTitle(page, route, snapshot) {
+  if (page !== "character") return PAGE_TITLES[page];
+  if (route.page !== "character") return PAGE_TITLES.overview;
+  const label = CHARACTER_TAB_LABELS[route.tab];
+  const name = snapshot?.characters.find((character) => character.id === route.id)?.name;
+  return name === undefined ? label : `${name} · ${label}`;
 }
 
 /**

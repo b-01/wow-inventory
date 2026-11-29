@@ -6,7 +6,7 @@
 
 import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
-import { pageToShow, parseRoute, searchHref } from "./router.js";
+import { pageTitle, pageToShow, parseRoute, searchHref } from "./router.js";
 import { normaliseSettings } from "./settings.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
@@ -68,6 +68,7 @@ const storageFull = byId("storage-full", HTMLElement);
 const exportButton = byId("export", HTMLButtonElement);
 const searchForm = byId("search-form", HTMLFormElement);
 const searchBox = byId("search-box", HTMLInputElement);
+const pageAnnouncer = byId("page-announcer", HTMLElement);
 
 /** @type {Snapshot | null} */
 let current = null;
@@ -137,6 +138,9 @@ const PAGES = /** @type {const} */ ({
 
 /** @type {Page | null} */
 let shownPage = null;
+/** The title of the page shown, or null before the first render. */
+/** @type {string | null} */
+let shownTitle = null;
 
 /** Set while typing waits for SEARCH_DELAY_MS. Then the box is newer than the address. */
 /** @type {number | undefined} */
@@ -181,6 +185,13 @@ function render() {
   // alone, and a new sort keeps it.
   if (shownPage !== null && page !== shownPage) scrollTo(0, 0);
   shownPage = page;
+  // A screen reader reads the new page's title from the hidden status line. The focus stays where
+  // it is, so typing in the search box goes on. The first render announces nothing, and a render
+  // of the same page, like each key typed into a search, says it only once.
+  const title = pageTitle(page, route, current);
+  document.title = `${title} · Forever Inventory`;
+  if (shownTitle !== null && title !== shownTitle) pageAnnouncer.textContent = title;
+  shownTitle = title;
   renderSettings();
   for (const [id, href] of Object.entries(PAGES)) {
     byId(id, HTMLElement).hidden = id !== page;

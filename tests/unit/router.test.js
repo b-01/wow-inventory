@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { characterHref, pageToShow, parseRoute, searchHref } from "../../js/router.js";
+import { characterHref, pageTitle, pageToShow, parseRoute, searchHref } from "../../js/router.js";
 import { EMPTY_SEARCH } from "../../js/search.js";
 import { DEFAULT_SETTINGS } from "../../js/settings.js";
 
@@ -108,4 +108,16 @@ Deno.test("pageToShow picks the page", () => {
   for (const [route, snapshot, settings, page] of cases) {
     assertEquals(pageToShow(route, snapshot, settings), page, JSON.stringify([route, settings]));
   }
+});
+
+Deno.test("pageTitle names each page", () => {
+  const named = { ...SNAPSHOT, characters: [{ ...character("A-R", false), name: "A" }] };
+  assertEquals(pageTitle("overview", { page: "overview", sort: "gold" }, named), "Overview");
+  assertEquals(pageTitle("import", { page: "import" }, null), "Import");
+  assertEquals(pageTitle("settings", { page: "settings" }, null), "Settings");
+  assertEquals(pageTitle("search", { page: "search", search: EMPTY_SEARCH }, named), "Search");
+  assertEquals(
+    pageTitle("character", { page: "character", id: "A-R", tab: "bank" }, named),
+    "A · Bank",
+  );
 });

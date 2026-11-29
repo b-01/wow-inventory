@@ -105,3 +105,43 @@ def test_switching_pages_starts_at_the_top(page: Page) -> None:
     page.click("#nav a[href='#/import']")
     expect(page.locator("#import")).to_be_visible()
     page.wait_for_function("window.scrollY === 0", timeout=2000)
+
+
+def test_a_new_page_is_announced(page: Page) -> None:
+    """A screen reader hears the new page's name from a hidden status line, and the browser tab
+    shows it too. Typing in the search box keeps the focus there and announces "Search" once."""
+    announcer = page.locator("#page-announcer")
+    page.goto("/#/settings")
+    expect(page.locator("#settings")).to_be_visible()
+    expect(announcer).to_have_text("")
+    expect(page).to_have_title("Settings · Forever Inventory")
+
+    page.click("#nav a[href='#/import']")
+    expect(announcer).to_have_text("Import")
+    import_fixture(page)
+    expect(announcer).to_have_text("Overview")
+
+    page.locator(".character .name a", has_text="Alpha Test").click()
+    expect(announcer).to_have_text("Alpha Test · Bags")
+    expect(page).to_have_title("Alpha Test · Bags · Forever Inventory")
+    page.locator("#character-tabs a", has_text="Bank").click()
+    expect(announcer).to_have_text("Alpha Test · Bank")
+
+    # Every time the line is set, even to the same text, is recorded.
+    page.evaluate(
+        """() => {
+            window.announced = [];
+            const line = document.getElementById("page-announcer");
+            new MutationObserver(() => window.announced.push(line.textContent))
+                .observe(line, { childList: true, characterData: true, subtree: true });
+        }"""
+    )
+    page.locator("#search-box").press_sequentially("lin", delay=200)
+    expect(page.locator("#search-box")).to_have_value("lin")
+    expect(page).to_have_url(re.compile(r"#/search\?q=lin$"))
+    expect(announcer).to_have_text("Search")
+    expect(page.locator("#search-box")).to_be_focused()
+    assert page.evaluate("window.announced") == ["Search"]
+
+    page.go_back()
+    expect(announcer).to_have_text("Alpha Test · Bank")
