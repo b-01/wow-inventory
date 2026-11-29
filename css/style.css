@@ -5,6 +5,9 @@
   --bg: #0e0e12;
   --panel: #17171d;
   --border: #3b3324;
+  /* The edge of a field or button needs 3:1 against the panel and its own background (WCAG AA).
+     Panels keep the darker --border. */
+  --field-border: #806f48;
   --accent: #d4af37;
   --text: #e8e6e3;
   --text-dim: #9a968e;
@@ -161,11 +164,12 @@ label {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: 4px;
 }
 

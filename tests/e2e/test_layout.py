@@ -275,6 +275,66 @@ def test_tiles_have_no_long_press_preview(page: Page) -> None:
     )
 
 
+PANEL = "rgb(23, 23, 29)"
+
+
+def luminance(colour: str) -> float:
+    """WCAG's relative luminance of an "rgb(r, g, b)" or "rgba(r, g, b, a)" string."""
+    numbers = re.findall(r"[\d.]+", colour)
+    channels = [float(value) / 255 for value in numbers[:3]]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(a: str, b: str) -> float:
+    """WCAG's contrast ratio, from 1 (the same) to 21 (black on white)."""
+    lighter, darker = sorted((luminance(a), luminance(b)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def test_field_borders_stand_out(page: Page) -> None:
+    """WCAG AA wants 3:1 for the edge of a control, against the panel and its own background."""
+    controls: list[str] = []
+
+    def check(selector: str) -> None:
+        # A hovered button gets the gold border, so the mouse stays out of the way.
+        page.mouse.move(0, 0)
+        found = page.locator(selector)
+        expect(found.first).to_be_attached()
+        for control in found.all():
+            border, background = control.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    return [style.borderTopColor, style.backgroundColor];
+                }"""
+            )
+            assert contrast(border, PANEL) >= 3.0, f"{selector}: {border} on the panel"
+            assert contrast(border, background) >= 3.0, f"{selector}: {border} on {background}"
+        controls.append(selector)
+
+    page.goto("/")
+    for selector in ("#paste", "#import-paste", "#copy-path"):
+        check(selector)
+    import_fixture(page)
+    for selector in ("#search-box", "#export"):
+        check(selector)
+
+    page.goto("/#/settings")
+    for selector in ("#setting-bag-view", "#delete-all"):
+        check(selector)
+
+    page.goto(f"{ALPHA}/bags")
+    check("#character button[data-view]")
+    page.locator("#character .slot").first.click()
+    check("#item-sheet button")
+    page.keyboard.press("Escape")
+
+    page.goto("/#/search?q=lin")
+    check(".chip[aria-pressed='false']")
+    check("#search-sort button[aria-pressed='false']")
+    assert len(controls) == 11
+
+
 def test_the_phone_header_takes_three_rows(page: Page) -> None:
     """Title, nav, then the search box and Export side by side, so the sticky header stays low."""
     page.set_viewport_size({"width": PHONE_WIDTH, "height": 740})
