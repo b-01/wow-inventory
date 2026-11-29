@@ -57,6 +57,22 @@ export function openItemSheet(item, where) {
   name.focus();
 }
 
+/**
+ * Makes a click or tap outside the sheet close it. Call once at start-up. A click on the dark
+ * backdrop has the dialog itself as its target, the same as a click on the sheet's padding, so
+ * the click's point is checked against the sheet's box instead.
+ */
+export function setupItemSheet() {
+  const sheet = byId("item-sheet", HTMLDialogElement);
+  sheet.addEventListener("click", (event) => {
+    if (event.target !== sheet) return;
+    const box = sheet.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right &&
+      event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) sheet.close();
+  });
+}
+
 /** Closes the sheet. Its text stays until the next item, or until clearItemSheet. */
 export function closeItemSheet() {
   byId("item-sheet", HTMLDialogElement).close();

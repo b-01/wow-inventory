@@ -10,7 +10,12 @@ import { normaliseSettings } from "./settings.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
 import { clearCharacter, renderCharacter } from "./views/character.js";
-import { clearItemSheet, closeItemSheet, openItemSheet } from "./views/item-sheet.js";
+import {
+  clearItemSheet,
+  closeItemSheet,
+  openItemSheet,
+  setupItemSheet,
+} from "./views/item-sheet.js";
 import { itemPlaces } from "./search.js";
 import {
   clearItemCache,
@@ -213,5 +218,6 @@ if (loaded.status === "ok") current = loaded.snapshot;
 if (loaded.status === "unreadable") notice.textContent = UNREADABLE_MESSAGE;
 renderHeader();
 setupImport({ onStart: () => location.hash = "#/import", onImported });
+setupItemSheet();
 addEventListener("hashchange", render);
 render();

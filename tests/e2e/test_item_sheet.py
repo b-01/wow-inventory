@@ -102,3 +102,20 @@ def test_back_closes_the_sheet(page: Page) -> None:
     expect(page.locator("#overview")).to_be_visible()
     expect(page.locator("#item-sheet")).to_be_attached()
     expect(page.locator("#item-sheet")).to_be_hidden()
+
+
+def test_a_tap_outside_closes_the_sheet(page: Page) -> None:
+    page.set_viewport_size({"width": 360, "height": 740})
+    open_alpha(page)
+    tile = page.locator("#character .slot").first
+    tile.click()
+    sheet = page.locator("#item-sheet")
+    expect(sheet).to_be_visible()
+
+    # A click on the sheet's padding lands on the dialog itself, like a click on the backdrop.
+    sheet.click(position={"x": 4, "y": 4})
+    expect(sheet).to_be_visible()
+
+    page.mouse.click(4, 730)
+    expect(sheet).to_be_hidden()
+    expect(tile).to_be_focused()
