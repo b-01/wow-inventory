@@ -3,6 +3,7 @@
 // puts every text from the file in with textContent only.
 
 import { byId, moneyElement } from "../dom.js";
+import { KEYRING_ID } from "../syndicator.js";
 
 /** @typedef {import("../types.js").Snapshot} Snapshot */
 /** @typedef {import("../types.js").Character} Character */
@@ -21,7 +22,7 @@ import { byId, moneyElement } from "../dom.js";
  * @property {string} [faction]
  * @property {boolean} hidden
  * @property {number} money copper
- * @property {SlotCount} bags
+ * @property {SlotCount} bags without the keyring, which the game doesn't count as bag space
  * @property {SlotCount | null} bank null when the bank was never recorded
  */
 
@@ -203,7 +204,7 @@ function toRow(character) {
     description: [character.className, character.race].filter(Boolean).join(" · "),
     hidden: character.hidden,
     money: character.money,
-    bags: countSlots(character.bags),
+    bags: countSlots(character.bags.filter((bag) => bag.id !== KEYRING_ID)),
     bank: character.bank === undefined ? null : countSlots(character.bank),
   };
   if (character.classToken !== undefined) row.classToken = character.classToken;

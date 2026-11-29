@@ -108,6 +108,15 @@ Deno.test("overviewModel counts used and total slots", () => {
   assertEquals(withBank.characters[0].bank, { used: 1, total: 2 });
 });
 
+Deno.test("the keyring is not bag space", () => {
+  const bags = [
+    { id: 0, label: "Backpack", slots: [ITEM, null] },
+    { id: -2, label: "Keyring", slots: [ITEM, ITEM, null, null] },
+  ];
+  const model = overviewModel(snapshot([character("A", 0, { bags })]), DEFAULT_SETTINGS, "gold");
+  assertEquals(model.characters[0].bags, { used: 1, total: 2 });
+});
+
 Deno.test("overviewModel joins class and race, leaving out missing parts", () => {
   /** @param {Partial<Character>} extra */
   const description = (extra) =>

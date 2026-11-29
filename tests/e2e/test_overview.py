@@ -33,7 +33,7 @@ def test_overview_shows_every_character_sorted_by_gold(page: Page) -> None:
     expect(first.locator(".details")).to_have_text("Druid · Night Elf")
     expect(first.locator(".faction")).to_have_text("Alliance")
     expect(first.locator(".gold")).to_have_text("97g 58s 29c")
-    expect(first.locator(".bags")).to_have_text("Bags 44/74")
+    expect(first.locator(".bags")).to_have_text("Bags 42/70")
     expect(first.locator(".bank")).to_have_text("Bank 55/58")
 
     expect(page.locator(".character").last.locator(".bank")).to_have_text("Bank not recorded")

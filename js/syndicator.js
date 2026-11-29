@@ -34,6 +34,9 @@ export class ImportError extends Error {
   }
 }
 
+/** The keyring's WoW container ID (spec §7). The game doesn't count the keyring as bag space. */
+export const KEYRING_ID = -2;
+
 /**
  * The containers in a character's `bags` list, by Lua index, with their WoW container IDs.
  * A container with 0 slots means no bag is equipped in that position.
@@ -45,7 +48,7 @@ export const BAG_CONTAINERS = [
   { luaIndex: 4, id: 3, label: "Bag 3" },
   { luaIndex: 5, id: 4, label: "Bag 4" },
   { luaIndex: 6, id: 5, label: "Reagent Bag" },
-  { luaIndex: 7, id: -2, label: "Keyring" },
+  { luaIndex: 7, id: KEYRING_ID, label: "Keyring" },
 ];
 
 /** Syndicator keeps the item of WoW inventory slot n at Lua index n + 1 of `equipped`. */

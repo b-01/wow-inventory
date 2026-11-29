@@ -181,7 +181,7 @@ Deno.test("fixture: overview", () => {
   ]);
   assertStrictEquals(model.total, 1034032);
   const [alpha, , , delta] = model.characters;
-  assertEquals(alpha.bags, { used: 44, total: 74 });
+  assertEquals(alpha.bags, { used: 42, total: 70 });
   assertEquals(alpha.bank, { used: 55, total: 58 });
   assertStrictEquals(delta.bank, null);
 });
