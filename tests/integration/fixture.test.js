@@ -6,6 +6,7 @@ import { parseLua } from "../../js/lua-parser.js";
 import { normalise } from "../../js/syndicator.js";
 import { formatMoney } from "../../js/money.js";
 import { summarise, validateSnapshot } from "../../js/snapshot.js";
+import { importText } from "../../js/import-export.js";
 
 /** @typedef {import("../../js/types.js").Character} Character */
 /** @typedef {import("../../js/types.js").Container} Container */
@@ -187,4 +188,11 @@ Deno.test("fixture: the snapshot is valid", () => {
 
 Deno.test("fixture: summary", () => {
   assertEquals(summarise(snapshot), "4 characters · 1 guild · 210 item stacks · 103g 40s 32c");
+});
+
+Deno.test("fixture: export then import gives the same snapshot", () => {
+  const { snapshot: imported } = importText(JSON.stringify(snapshot), {
+    importedAt: "2030-01-01T00:00:00.000Z",
+  });
+  assertEquals(imported, snapshot);
 });
