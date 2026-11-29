@@ -34,10 +34,16 @@ const CR = 13;
 const SPACE = 32;
 const DOUBLE_QUOTE = 34;
 const SINGLE_QUOTE = 39;
+const COMMA = 44;
 const MINUS = 45;
+const SEMICOLON = 59;
 const EQUALS = 61;
 const OPEN_BRACKET = 91;
 const BACKSLASH = 92;
+const CLOSE_BRACKET = 93;
+const OPEN_BRACE = 123;
+const CLOSE_BRACE = 125;
+const BYTE_ORDER_MARK = 0xFEFF;
 
 const NAME = /[A-Za-z_][A-Za-z0-9_]*/y;
 const NUMBER = /0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
@@ -79,21 +85,98 @@ class Parser {
   parseChunk() {
     /** @type {LuaTable} */
     const globals = {};
+    // Windows editors sometimes put a byte order mark at the start of the file.
+    if (this.text.charCodeAt(0) === BYTE_ORDER_MARK) this.pos = 1;
     this.skipSpace();
     while (this.pos < this.text.length) {
       const name = this.readName();
       this.skipSpace();
       this.expect(EQUALS);
       this.skipSpace();
+      // A later assignment to the same name replaces the earlier one, as it would in Lua.
       setKey(globals, name, this.parseValue());
       this.skipSpace();
+      if (this.text.charCodeAt(this.pos) === SEMICOLON) {
+        this.pos++;
+        this.skipSpace();
+      }
     }
     return globals;
+  }
+
+  /**
+   * Reads a table into a plain object. String keys stay as they are, number keys become
+   * `String(n)`, and positional values get "1", "2", … in order. Fields whose value is nil are
+   * left out, but a positional nil still uses up its index.
+   * @returns {LuaTable}
+   */
+  readTable() {
+    const text = this.text;
+    /** @type {LuaTable} */
+    const table = {};
+    let index = 0;
+    this.pos++;
+    this.skipSpace();
+    while (text.charCodeAt(this.pos) !== CLOSE_BRACE) {
+      /** @type {string | undefined} */
+      let key;
+      if (text.charCodeAt(this.pos) === OPEN_BRACKET && this.longBracketLevel(this.pos) < 0) {
+        // [expression] = value
+        const keyStart = this.pos;
+        this.pos++;
+        this.skipSpace();
+        key = this.tableKey(this.parseValue(), keyStart);
+        this.skipSpace();
+        this.expect(CLOSE_BRACKET);
+        this.skipSpace();
+        this.expect(EQUALS);
+        this.skipSpace();
+      } else {
+        // name = value. The only words that can start a positional value are true, false, nil.
+        NAME.lastIndex = this.pos;
+        const word = NAME.exec(text)?.[0];
+        if (word !== undefined && word !== "true" && word !== "false" && word !== "nil") {
+          key = word;
+          this.pos += word.length;
+          this.skipSpace();
+          this.expect(EQUALS);
+          this.skipSpace();
+        }
+      }
+      const value = this.parseValue();
+      if (key === undefined) {
+        index++;
+        key = String(index);
+      }
+      if (value !== null) setKey(table, key, value);
+      this.skipSpace();
+      const separator = text.charCodeAt(this.pos);
+      if (separator === COMMA || separator === SEMICOLON) {
+        this.pos++;
+        this.skipSpace();
+      } else if (separator !== CLOSE_BRACE) {
+        this.unexpected();
+      }
+    }
+    this.pos++;
+    return table;
+  }
+
+  /**
+   * @param {LuaValue} value the value inside `[...]`
+   * @param {number} at position of the `[`, for errors
+   * @returns {string}
+   */
+  tableKey(value, at) {
+    if (typeof value === "string") return value;
+    if (typeof value === "number") return String(value);
+    return this.fail("a table key must be a string or a number", at);
   }
 
   /** @returns {LuaValue} */
   parseValue() {
     const c = this.text.charCodeAt(this.pos);
+    if (c === OPEN_BRACE) return this.readTable();
     if (c === DOUBLE_QUOTE || c === SINGLE_QUOTE) return this.readQuoted(c);
     if (c === OPEN_BRACKET) {
       const start = this.pos;
@@ -226,12 +309,20 @@ class Parser {
    * @returns {number}
    */
   openLongBracket() {
-    let p = this.pos + 1;
-    while (this.text.charCodeAt(p) === EQUALS) p++;
-    if (this.text.charCodeAt(p) !== OPEN_BRACKET) return -1;
-    const level = p - this.pos - 1;
-    this.pos = p + 1;
+    const level = this.longBracketLevel(this.pos);
+    if (level >= 0) this.pos += level + 2;
     return level;
+  }
+
+  /**
+   * The level of the long bracket that opens at `at`, or -1 if none opens there.
+   * @param {number} at position of a `[`
+   * @returns {number}
+   */
+  longBracketLevel(at) {
+    let p = at + 1;
+    while (this.text.charCodeAt(p) === EQUALS) p++;
+    return this.text.charCodeAt(p) === OPEN_BRACKET ? p - at - 1 : -1;
   }
 
   /**
