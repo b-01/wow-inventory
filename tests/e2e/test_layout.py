@@ -170,12 +170,12 @@ def test_search_fits_a_phone(page: Page) -> None:
     expect(page.locator(".result .places li").first).to_be_visible()
     assert page_width(page) <= PHONE_WIDTH
 
-    # The box takes a row of its own, from gutter to gutter.
+    # The box shares its row with Export (test_the_phone_header_takes_three_rows).
     box = page.locator("#search-box").bounding_box()
     assert box is not None
     assert box["x"] >= 0
     assert box["x"] + box["width"] <= PHONE_WIDTH
-    assert box["width"] >= PHONE_WIDTH - 32
+    assert box["width"] >= 150
 
     # Each result is one row: tile, then the name, then the total at the right edge.
     for summary in page.locator(".result summary").all():
@@ -256,3 +256,21 @@ def test_results_hide_safaris_own_arrow(page: Page) -> None:
             && rule.style.display === "none")"""
     )
     assert found
+
+
+def test_the_phone_header_takes_three_rows(page: Page) -> None:
+    """Title, nav, then the search box and Export side by side, so the sticky header stays low."""
+    page.set_viewport_size({"width": PHONE_WIDTH, "height": 740})
+    page.goto("/")
+    import_fixture(page)
+    expect(page.locator("#overview")).to_be_visible()
+    header = page.locator("header").bounding_box()
+    box = page.locator("#search-box").bounding_box()
+    export = page.locator("#export").bounding_box()
+    assert header is not None and box is not None and export is not None
+    assert header["height"] <= 125
+    assert abs(box["y"] - export["y"]) <= 1
+    assert box["x"] + box["width"] <= export["x"]
+    assert box["width"] >= 150
+    assert box["x"] >= 0
+    assert export["x"] + export["width"] <= PHONE_WIDTH

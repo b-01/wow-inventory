@@ -747,8 +747,9 @@ textarea {
     padding: 0 0.75rem 0.75rem;
   }
 
+  /* The box shares its row with Export, so the sticky header takes three rows, not four. */
   #search-form {
-    flex-basis: 100%;
+    flex: 1 1 10rem;
     max-width: none;
   }
 }
