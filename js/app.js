@@ -7,7 +7,7 @@ import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
 import { parseRoute } from "./router.js";
 import { summarise } from "./snapshot.js";
-import { overviewModel, renderOverview } from "./views/overview.js";
+import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
 import {
   clearItemCache,
   deleteAllData,
@@ -49,6 +49,9 @@ const PAGES = /** @type {const} */ ({
   settings: "#/settings",
 });
 
+/** @type {Route["page"] | null} */
+let shownPage = null;
+
 /**
  * Shows the page the address asks for and hides the others. With no data the Overview has
  * nothing to show, so the Import screen shows instead (spec §5.1).
@@ -57,9 +60,14 @@ function render() {
   const route = parseRoute(location.hash);
   /** @type {Route["page"]} */
   const page = current === null && route.page === "overview" ? "import" : route.page;
-  if (route.page === "overview" && current !== null) {
+  if (current === null) clearOverview();
+  else if (route.page === "overview") {
     renderOverview(overviewModel(current, settings, route.sort), route.sort);
   }
+  // Another page starts at its top. The first render leaves the browser's own scroll position
+  // alone, and a new sort keeps it.
+  if (shownPage !== null && page !== shownPage) scrollTo(0, 0);
+  shownPage = page;
   for (const [id, href] of Object.entries(PAGES)) {
     byId(id, HTMLElement).hidden = id !== page;
     const link = byId("nav", HTMLElement).querySelector(`a[href="${href}"]`);
@@ -77,7 +85,13 @@ function renderHeader() {
   summary.hidden = current === null;
   exportButton.hidden = current === null;
   fileSavedAt.hidden = current?.sourceFileModified === undefined;
-  if (current === null) return;
+  if (current === null) {
+    // Hidden lines still keep their text, so it is removed with the data.
+    importedAt.textContent = "";
+    fileSavedAt.textContent = "";
+    summary.textContent = "";
+    return;
+  }
 
   importedAt.textContent = `Imported: ${formatDate(current.importedAt)}`;
   fileSavedAt.textContent = `File saved by WoW: ${formatDate(current.sourceFileModified)}`;
@@ -160,6 +174,6 @@ const loaded = loadSnapshot(storage);
 if (loaded.status === "ok") current = loaded.snapshot;
 if (loaded.status === "unreadable") notice.textContent = UNREADABLE_MESSAGE;
 renderHeader();
-setupImport({ onImported });
+setupImport({ onStart: () => location.hash = "#/import", onImported });
 addEventListener("hashchange", render);
 render();

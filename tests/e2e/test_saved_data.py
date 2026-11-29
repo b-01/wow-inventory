@@ -91,6 +91,22 @@ def test_delete_all_data_leaves_nothing_from_the_file_on_the_page(page: Page) ->
     expect(page.locator("#unknown-keys li")).to_have_count(0)
 
 
+def test_delete_all_data_clears_the_overview_and_the_header(page: Page) -> None:
+    """The hidden Overview and header lines must not keep names or gold from the file."""
+    page.goto("/")
+    import_fixture(page)
+    expect(page.locator("#overview .character")).to_have_count(4)
+
+    page.click("#nav a[href='#/settings']")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#delete-all")
+    expect(page.locator("#notice")).to_have_text("All data deleted.")
+    expect(page.locator("#overview .character")).to_have_count(0)
+    expect(page.locator("#overview")).not_to_contain_text("Test")
+    for line in ("#imported-at", "#file-saved-at", "#summary"):
+        expect(page.locator(line)).to_have_text("")
+
+
 def test_storage_full_offers_to_clear_the_item_cache(page: Page) -> None:
     page.goto("/")
     # Chromium keeps about 5,242,880 characters. This leaves about 12,880; the fixture's

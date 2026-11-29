@@ -59,3 +59,34 @@ def test_settings_are_saved(page: Page) -> None:
     page.reload()
     expect(page.locator("#setting-show-hidden")).to_be_checked()
     expect(page.locator("#setting-guild-gold")).not_to_be_checked()
+
+
+def test_a_failed_drop_on_another_page_shows_the_error(page: Page) -> None:
+    """A file can be dropped on any page; its error must not land on the hidden Import screen."""
+    page.goto("/")
+    import_fixture(page)
+    expect(page.locator("#overview")).to_be_visible()
+    data_transfer = page.evaluate_handle(
+        """() => {
+            const data = new DataTransfer();
+            data.items.add(new File(["SYNDICATOR_CONFIG = {}"], "Other.lua"));
+            return data;
+        }"""
+    )
+    page.dispatch_event("body", "drop", {"dataTransfer": data_transfer})
+    expect(page.locator("#import")).to_be_visible()
+    expect(page.locator("#status")).to_have_text(
+        "This doesn't look like Syndicator's file (no SYNDICATOR_DATA found)."
+    )
+
+
+def test_switching_pages_starts_at_the_top(page: Page) -> None:
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto("/")
+    import_fixture(page)
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    assert page.evaluate("window.scrollY") > 0
+
+    page.click("#nav a[href='#/import']")
+    expect(page.locator("#import")).to_be_visible()
+    page.wait_for_function("window.scrollY === 0", timeout=2000)

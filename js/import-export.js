@@ -88,10 +88,12 @@ export function downloadSnapshot(snapshot, now) {
 /**
  * Connects the import screen: the file picker, a file dropped anywhere on the page, the paste box,
  * the debug panel (with `?debug=1` in the URL) and the button that copies the file path.
- * @param {{ onImported: (result: ImportResult) => void }} handlers onImported runs after every
- *   successful import, and never after a failed one
+ * @param {{ onStart: () => void, onImported: (result: ImportResult) => void }} handlers onStart
+ *   runs when an import begins, so the page can show the Import screen and its messages: a file
+ *   can be dropped on any page. onImported runs after every successful import, and never after a
+ *   failed one.
  */
-export function setupImport({ onImported }) {
+export function setupImport({ onStart, onImported }) {
   const fileInput = byId("file-input", HTMLInputElement);
   const dropZone = byId("drop-zone", HTMLElement);
   const paste = byId("paste", HTMLTextAreaElement);
@@ -101,6 +103,7 @@ export function setupImport({ onImported }) {
    * @param {() => Promise<{ text: string, sourceFileModified?: string }>} read
    */
   async function run(read) {
+    onStart();
     status.classList.remove("error");
     status.textContent = READING_MESSAGE;
     await nextFrame();

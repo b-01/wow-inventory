@@ -97,6 +97,11 @@ export function renderOverview(model, sort) {
   byId("overview", HTMLElement).replaceChildren(...children);
 }
 
+/** Empties `#overview` when there is no data, so nothing from an old file stays on the page. */
+export function clearOverview() {
+  byId("overview", HTMLElement).replaceChildren(element("h2", "Overview"));
+}
+
 /**
  * @param {string} href
  * @param {string} text
