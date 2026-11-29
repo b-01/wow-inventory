@@ -14,6 +14,17 @@
   /* Space between the screen edge and the content. */
   --gutter: 1rem;
   --content-width: 64rem;
+  /* Item quality colours (spec §7): 0 Poor … 7 Heirloom. */
+  --q0: #9d9d9d;
+  --q1: #ffffff;
+  --q2: #1eff00;
+  --q3: #0070dd;
+  --q4: #a335ee;
+  --q5: #ff8000;
+  --q6: #e6cc80;
+  --q7: #00ccff;
+  /* Slot tile size (spec §10). */
+  --slot: 40px;
 }
 
 /* Rules below that set `display` would otherwise show elements the code hides. */
@@ -309,9 +320,224 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* Card names link to the character page and keep the class colour. */
+.character .name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.character .name a:hover {
+  text-decoration: underline;
+}
+
+/* Character page */
+#character .details,
+#character .guild {
+  margin: 0.25rem 0;
+  color: var(--text-dim);
+}
+
+#character .gold {
+  margin: 0.25rem 0 0;
+}
+
+#character-tabs {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.bag-view {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.bag-view button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+/* A bag or bank tab inside the page's panel needs no panel of its own. */
+#character .group {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.group h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* Slots keep their order and wrap to the screen width. */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--slot));
+  gap: 4px;
+}
+
+.slot {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--slot);
+  height: var(--slot);
+  padding: 0;
+  background: #1d1d24;
+  border: 2px solid #2c2c35;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.slot.empty {
+  background: #121216;
+  border-color: transparent;
+  box-shadow: inset 0 0 6px rgb(0 0 0 / 0.8);
+}
+
+.slot .count {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  color: #ffffff;
+  font-size: 0.6875rem;
+  text-shadow: 0 0 2px #000000, 1px 1px 1px #000000;
+}
+
+/* Quality colours for the initials and item names. A missing or unknown quality keeps the
+   normal text colour. */
+[data-quality="0"] {
+  color: var(--q0);
+}
+
+[data-quality="1"] {
+  color: var(--q1);
+}
+
+[data-quality="2"] {
+  color: var(--q2);
+}
+
+[data-quality="3"] {
+  color: var(--q3);
+}
+
+[data-quality="4"] {
+  color: var(--q4);
+}
+
+[data-quality="5"] {
+  color: var(--q5);
+}
+
+[data-quality="6"] {
+  color: var(--q6);
+}
+
+[data-quality="7"] {
+  color: var(--q7);
+}
+
+/* Uncommon and above get a border in their colour. */
+.slot[data-quality="2"] {
+  border-color: var(--q2);
+}
+
+.slot[data-quality="3"] {
+  border-color: var(--q3);
+}
+
+.slot[data-quality="4"] {
+  border-color: var(--q4);
+}
+
+.slot[data-quality="5"] {
+  border-color: var(--q5);
+}
+
+.slot[data-quality="6"] {
+  border-color: var(--q6);
+}
+
+.slot[data-quality="7"] {
+  border-color: var(--q7);
+}
+
+#mail {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tile, name, count and time left in one row, wrapping on a phone. */
+.mail-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.time-left {
+  color: var(--text-dim);
+}
+
+/* Item sheet */
+#item-sheet {
+  box-sizing: border-box;
+  max-width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+#item-sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+#item-sheet .slot {
+  --slot: 56px;
+  float: left;
+  margin: 0 0.75rem 0.5rem 0;
+  font-size: 1.125rem;
+}
+
+#item-sheet .item-name {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+#item-sheet p {
+  margin: 0.25rem 0;
+}
+
+#item-sheet .quality {
+  color: var(--text-dim);
+}
+
+#item-sheet .slot-count {
+  clear: left;
+}
+
+#item-sheet .places {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+#item-sheet form {
+  margin-top: 1rem;
+}
+
 @media (max-width: 480px) {
   :root {
     --gutter: 0.5rem;
+    --slot: 36px;
   }
 
   main > section {

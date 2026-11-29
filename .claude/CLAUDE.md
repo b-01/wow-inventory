@@ -17,7 +17,7 @@
 ├── js/                  the site's ES modules (loaded by the browser as they are)
 │   ├── app.js           start-up: loads snapshot and settings, draws the header, shows the page
 │   │                    the address asks for, wires the page
-│   ├── dom.js           byId(), isDebugMode(), moneyElement()
+│   ├── dom.js           byId(), isDebugMode(), moneyElement(), element(), withClass()
 │   ├── router.js        the address after # → which page to show
 │   ├── settings.js      the settings and how stored settings are checked
 │   ├── import-export.js text → snapshot, export file names, the import screen
@@ -27,8 +27,14 @@
 │   ├── syndicator.js    Syndicator's data → Snapshot; every Syndicator-specific mapping
 │   ├── types.js         JSDoc types of the Snapshot (spec §7), no code
 │   ├── money.js         copper → "1,234g 56s 78c"
+│   ├── items.js         quality names and the initials a tile shows
+│   ├── search.js        where an item is on the account (Phase 6 builds search on it)
+│   ├── wowhead.js       Wowhead addresses; the only place that knows them
 │   └── views/
-│       └── overview.js  what the Overview shows, and drawing it
+│       ├── overview.js  what the Overview shows, and drawing it
+│       ├── character.js a character's bags, bank and mail, and drawing them
+│       ├── slots.js     slot tiles and slot grids
+│       └── item-sheet.js  the dialog that shows where an item is
 ├── tests/
 │   ├── unit/            Deno tests, one file per module
 │   ├── integration/     Deno tests that run the fixture through the whole import
@@ -46,8 +52,8 @@
     └── handoffs/        local only: notes for the next session
 ```
 
-Later phases add the character, guild and search pages in `js/views/`, plus `search.js` and
-`wowhead.js` (spec §9.2).
+Later phases add the Equipped tab, the guild bank page (`views/guild.js`) and the search page in
+`js/views/`, and Wowhead icons and tooltips in `wowhead.js` (spec §9.2).
 The Wowhead check page lives only on branch `poc/wowhead-check`, and Phase 8 deletes it.
 
 ## What this is
