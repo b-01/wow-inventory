@@ -18,11 +18,12 @@
 │   ├── app.js           start-up: loads snapshot and settings, draws the header, shows the page
 │   │                    the address asks for, wires the page
 │   ├── dom.js           byId(), isDebugMode(), moneyElement(), element(), withClass()
-│   ├── router.js        the address after # → which page to show
+│   ├── router.js        the address after # → which page to show, and its title
 │   ├── settings.js      the settings and how stored settings are checked
 │   ├── import-export.js text → snapshot, export file names, the import screen
 │   ├── snapshot.js      checks a snapshot's shape, builds the one-line summary
-│   ├── storage.js       the only code that touches localStorage; never throws
+│   ├── storage.js       the only code that touches localStorage, and asks the browser to keep it;
+│   │                    never throws
 │   ├── lua-parser.js    SavedVariables text → plain JS objects (no eval)
 │   ├── syndicator.js    Syndicator's data → Snapshot; every Syndicator-specific mapping
 │   ├── types.js         JSDoc types of the Snapshot (spec §7), no code
@@ -58,7 +59,6 @@
 ```
 
 A later phase adds the guild bank page (`views/guild.js`) in `js/views/` (spec §9.2).
-The Wowhead check page lives only on branch `poc/wowhead-check`, and Phase 8 deletes it.
 
 ## What this is
 
