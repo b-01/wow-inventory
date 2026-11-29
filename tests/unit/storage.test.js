@@ -1,0 +1,92 @@
+// These tests use Deno's real localStorage. It lasts between runs and is shared by every test
+// file, so each test clears it before and after.
+
+import { assertEquals, assertStrictEquals } from "@std/assert";
+import {
+  clearItemCache,
+  deleteAllData,
+  ITEM_CACHE_KEY,
+  loadSnapshot,
+  openStorage,
+  saveSnapshot,
+  SNAPSHOT_KEY,
+} from "../../js/storage.js";
+
+/** @typedef {import("../../js/types.js").Snapshot} Snapshot */
+
+/** @type {Snapshot} */
+const SNAPSHOT = {
+  format: "fiv-snapshot",
+  schemaVersion: 1,
+  importedAt: "2026-11-29T10:00:00.000Z",
+  characters: [{
+    id: "A-R",
+    name: "A",
+    realm: "R",
+    hidden: false,
+    money: 0,
+    bags: [],
+    equipped: {},
+    mail: [],
+  }],
+  guilds: [],
+};
+
+/**
+ * Registers a test that runs with an empty localStorage and leaves it empty.
+ * @param {string} name
+ * @param {() => void} fn
+ */
+function storageTest(name, fn) {
+  Deno.test(name, () => {
+    localStorage.clear();
+    try {
+      fn();
+    } finally {
+      localStorage.clear();
+    }
+  });
+}
+
+storageTest("saves and loads a snapshot", () => {
+  assertEquals(saveSnapshot(localStorage, SNAPSHOT), { ok: true });
+  assertEquals(loadSnapshot(localStorage), { status: "ok", snapshot: SNAPSHOT });
+});
+
+storageTest("loading with nothing saved is empty", () => {
+  assertEquals(loadSnapshot(localStorage), { status: "empty" });
+});
+
+storageTest("loading data from another version or broken JSON is unreadable", () => {
+  localStorage.setItem(SNAPSHOT_KEY, '{"format":"fiv-snapshot","schemaVersion":99}');
+  assertEquals(loadSnapshot(localStorage), { status: "unreadable" });
+  localStorage.setItem(SNAPSHOT_KEY, "not json");
+  assertEquals(loadSnapshot(localStorage), { status: "unreadable" });
+});
+
+storageTest("saving into full storage says full, and clearing the item cache makes room", () => {
+  // Deno's limit is about 10,485,760 characters, key plus value.
+  localStorage.setItem(ITEM_CACHE_KEY, "x".repeat(10_485_700));
+  assertEquals(saveSnapshot(localStorage, SNAPSHOT), { ok: false, reason: "full" });
+  clearItemCache(localStorage);
+  assertEquals(saveSnapshot(localStorage, SNAPSHOT), { ok: true });
+});
+
+storageTest("without storage nothing throws", () => {
+  assertEquals(saveSnapshot(null, SNAPSHOT), { ok: false, reason: "unavailable" });
+  assertEquals(loadSnapshot(null), { status: "empty" });
+  clearItemCache(null);
+  deleteAllData(null);
+});
+
+storageTest("deleteAllData removes the snapshot and the item cache but keeps settings", () => {
+  localStorage.setItem(SNAPSHOT_KEY, "{}");
+  localStorage.setItem(ITEM_CACHE_KEY, "{}");
+  localStorage.setItem("fiv.settings.v1", "{}");
+  deleteAllData(localStorage);
+  assertEquals(Object.keys(localStorage), ["fiv.settings.v1"]);
+});
+
+storageTest("openStorage returns the localStorage", () => {
+  assertStrictEquals(openStorage(), localStorage);
+});
