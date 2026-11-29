@@ -315,3 +315,25 @@ def test_open_breakdowns_stay_open(page: Page) -> None:
     still_open()
     page.locator("#search-box").press("Enter")
     still_open()
+
+
+def test_breakdowns_are_built_when_opened(page: Page) -> None:
+    """A big account has thousands of breakdown lines, so only an opened result builds its own."""
+    start_with_fixture(page)
+    search(page, "e")
+    expect(page.locator("#search-status")).not_to_have_text(HINT)
+    expect(page.locator(".result").nth(5)).to_be_visible()
+    expect(page.locator(".result .places li")).to_have_count(0)
+    first = page.locator(".result").first
+    first.locator("summary").click()
+    expect(first.locator(".places li").first).to_be_visible()
+    expect(page.locator(".result .places li")).to_have_count(first.locator(".places li").count())
+
+    # A redraw shows the open breakdown's lines at once, not only after its toggle event.
+    lines_right_after_redraw = page.evaluate(
+        """() => {
+          document.querySelector('#search-sort [data-sort="total"]').click();
+          return document.querySelector(".result details[open] .places").childElementCount;
+        }"""
+    )
+    assert lines_right_after_redraw > 0

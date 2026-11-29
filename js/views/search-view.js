@@ -184,7 +184,8 @@ function statusText(query, count) {
 
 /**
  * `<li class="result">` holding a `<details>`: the summary shows the tile, the name and the
- * total, and opening it shows where the item is.
+ * total, and opening it shows where the item is. The breakdown's lines are only built when it
+ * opens: a big account has thousands of them, and each redraw would build them all.
  * @param {SearchResult} result
  * @param {boolean} open whether the breakdown starts open
  * @returns {HTMLLIElement}
@@ -200,8 +201,18 @@ function resultItem({ item, total, places }, open) {
     withClass(element("span", `×${total}`), "result-total"),
   );
   const breakdown = withClass(element("ul"), "places");
-  breakdown.append(...places.map((place) => element("li", placeText(place))));
+  let built = false;
+  const build = () => {
+    if (built) return;
+    built = true;
+    breakdown.append(...places.map((place) => element("li", placeText(place))));
+  };
   const details = element("details");
+  details.addEventListener("toggle", () => {
+    if (details.open) build();
+  });
+  // A breakdown that was open before the redraw shows its lines at once.
+  if (open) build();
   details.open = open;
   details.append(summary, breakdown);
   const row = withClass(element("li"), "result");
