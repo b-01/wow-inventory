@@ -2,7 +2,7 @@
 
 import re
 
-from conftest import TAGGED, import_fixture, paste_and_import
+from conftest import TAGGED, TAGGED_LINK, import_fixture, paste_and_import
 from playwright.sync_api import Locator, Page, expect
 
 LINEN = ["Heavy Linen Gloves", "Linen Cloth", "Red Linen Bag"]
@@ -12,6 +12,12 @@ GUILD_LINEN = """SYNDICATOR_DATA = { Characters = { ["A-R"] = {} }, Guilds = { [
   details = { guild = "G" }, bank = { { name = "Mats", slots = {
   { itemID = 2589, itemCount = 20, itemLink = "|cnIQ1:|Hitem:2589::::::::|h[Linen Cloth]|h|r" }
 } } } } } }"""
+
+# A guild bank whose guild and tab names look like HTML, holding the tagged item.
+TAGGED_GUILD = f"""SYNDICATOR_DATA = {{ Characters = {{ ["A-R"] = {{}} }},
+  Guilds = {{ ["<u>g</u>-R"] = {{ details = {{ guild = "<u>g</u>" }}, bank = {{
+  {{ name = "<u>t</u>", slots = {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }}
+}} }} }} }}"""
 
 
 def search(page: Page, text: str, delay: float = 0) -> None:
@@ -130,6 +136,14 @@ def test_text_from_the_file_stays_text_in_results(page: Page) -> None:
     expect(page.locator(".result .item-name")).to_have_text(["<i>x</i>"])
     page.locator(".result summary").click()
     expect(page.locator(".result .places li").first).to_contain_text("<b>n</b> · Bags: 1")
+    expect(page.locator("#search b, #search i, #search u")).to_have_count(0)
+
+    page.goto("/#/import")
+    paste_and_import(page, TAGGED_GUILD)
+    expect(page.locator("#overview")).to_be_visible()
+    search(page, "<i>")
+    page.locator(".result summary").click()
+    expect(page.locator(".result .places li")).to_have_text(["<u>g</u> · Guild bank: <u>t</u>: 1"])
     expect(page.locator("#search b, #search i, #search u")).to_have_count(0)
 
 
