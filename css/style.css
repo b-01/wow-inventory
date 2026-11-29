@@ -1,11 +1,130 @@
-/* Only what makes the page usable. The dark theme comes later (spec §10). */
+/* The WoW-like dark theme (spec §10). Colours live in the custom properties on :root. */
+
+:root {
+  color-scheme: dark;
+  --bg: #0e0e12;
+  --panel: #17171d;
+  --border: #3b3324;
+  --accent: #d4af37;
+  --text: #e8e6e3;
+  --text-dim: #9a968e;
+  --gold: #ffd700;
+  --silver: #c7c7cf;
+  --copper: #eda55f;
+  /* Space between the screen edge and the content. */
+  --gutter: 1rem;
+  --content-width: 64rem;
+}
+
+/* Rules below that set `display` would otherwise show elements the code hides. */
+[hidden] {
+  display: none !important;
+}
 
 body {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 1rem;
+  margin: 0;
+  padding-bottom: 2rem;
+  background: var(--bg);
+  color: var(--text);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+}
+
+/* No web font: spec §9.5 allows network requests only to Wowhead. */
+h1,
+h2,
+h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.2;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The bar at the top spans the whole window; its content lines up with the page below. Title,
+   nav and Export wrap onto more lines on narrow screens. */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem max(var(--gutter), (100% - var(--content-width)) / 2);
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+header h1 a {
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+nav a,
+#sort a {
+  text-decoration: none;
+}
+
+nav a[aria-current="page"],
+#sort a[aria-current="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+#info,
+main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0.5rem 0;
+  color: var(--text-dim);
+  font-size: 0.875rem;
+}
+
+/* An empty status line takes no space. It stays on the page so screen readers still announce
+   what appears in it later. */
+#notice:empty {
+  margin: 0;
+}
+
+/* Panels */
+section,
+.character {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+main > section {
+  margin-top: 1rem;
+  padding: 0 1rem 1rem;
+}
+
+section section {
+  padding: 0 1rem 0.5rem;
 }
 
 /* The file path is long and has no spaces to break at on a phone. */
@@ -17,6 +136,34 @@ label {
   display: block;
 }
 
+button,
+input,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+button {
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+/* With the page font, the file picker is wider than a phone screen. */
+input[type="file"] {
+  max-width: 100%;
+}
+
 textarea {
   width: 100%;
   box-sizing: border-box;
@@ -25,16 +172,149 @@ textarea {
 #drop-zone {
   margin: 1rem 0;
   padding: 2rem 1rem;
-  border: 2px dashed #888;
-  border-radius: 8px;
+  background: var(--panel);
+  border: 2px dashed var(--border);
+  border-radius: 4px;
   text-align: center;
 }
 
 #drop-zone.dragging {
-  border-color: #0070dd;
-  background: #e8f1fc;
+  border-color: var(--accent);
 }
 
 .error {
-  color: #b00020;
+  color: #ff6b6b;
+}
+
+/* Overview */
+#account-total.big {
+  margin: 0;
+  font-size: 2rem;
+}
+
+#total-label {
+  margin-bottom: 0;
+  color: var(--text-dim);
+}
+
+.coin[data-unit="g"] {
+  color: var(--gold);
+}
+
+.coin[data-unit="s"] {
+  color: var(--silver);
+}
+
+.coin[data-unit="c"] {
+  color: var(--copper);
+}
+
+#characters,
+#guilds ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#characters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.character {
+  padding: 0.75rem;
+}
+
+.character p {
+  margin: 0.25rem 0;
+}
+
+.character .details {
+  color: var(--text-dim);
+}
+
+/* 1.25rem bold counts as large text for WCAG AA, so Shaman blue still has enough contrast. */
+.character .name {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+/* Class colours (spec §7). An unknown class keeps the normal text colour. */
+.name[data-class="DRUID"] {
+  color: #ff7c0a;
+}
+
+.name[data-class="HUNTER"] {
+  color: #aad372;
+}
+
+.name[data-class="MAGE"] {
+  color: #3fc7eb;
+}
+
+.name[data-class="PALADIN"] {
+  color: #f48cba;
+}
+
+.name[data-class="PRIEST"] {
+  color: #ffffff;
+}
+
+.name[data-class="ROGUE"] {
+  color: #fff468;
+}
+
+.name[data-class="SHAMAN"] {
+  color: #0070dd;
+}
+
+.name[data-class="WARLOCK"] {
+  color: #8788ee;
+}
+
+.name[data-class="WARRIOR"] {
+  color: #c69b6d;
+}
+
+.faction,
+.hidden-tag {
+  display: inline-block;
+  margin: 0 0.25rem 0.25rem 0;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+
+.faction[data-faction="Alliance"] {
+  border-color: #4a7fd0;
+}
+
+.faction[data-faction="Horde"] {
+  border-color: #c0392b;
+}
+
+.hidden-tag {
+  color: var(--text-dim);
+}
+
+#guilds {
+  margin-top: 1rem;
+}
+
+.guild-name {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  :root {
+    --gutter: 0.5rem;
+  }
+
+  main > section {
+    padding: 0 0.75rem 0.75rem;
+  }
 }

@@ -15,15 +15,20 @@
 ├── css/
 │   └── style.css
 ├── js/                  the site's ES modules (loaded by the browser as they are)
-│   ├── app.js           start-up: loads the saved snapshot, draws the header, wires the page
-│   ├── dom.js           byId(): find an element and check its type
+│   ├── app.js           start-up: loads snapshot and settings, draws the header, shows the page
+│   │                    the address asks for, wires the page
+│   ├── dom.js           byId(), isDebugMode(), moneyElement()
+│   ├── router.js        the address after # → which page to show
+│   ├── settings.js      the settings and how stored settings are checked
 │   ├── import-export.js text → snapshot, export file names, the import screen
 │   ├── snapshot.js      checks a snapshot's shape, builds the one-line summary
 │   ├── storage.js       the only code that touches localStorage; never throws
 │   ├── lua-parser.js    SavedVariables text → plain JS objects (no eval)
 │   ├── syndicator.js    Syndicator's data → Snapshot; every Syndicator-specific mapping
 │   ├── types.js         JSDoc types of the Snapshot (spec §7), no code
-│   └── money.js         copper → "1,234g 56s 78c"
+│   ├── money.js         copper → "1,234g 56s 78c"
+│   └── views/
+│       └── overview.js  what the Overview shows, and drawing it
 ├── tests/
 │   ├── unit/            Deno tests, one file per module
 │   ├── integration/     Deno tests that run the fixture through the whole import
@@ -41,10 +46,9 @@
     └── handoffs/        local only: notes for the next session
 ```
 
-Later phases add more files in `js/`, such as `js/views/`, `search.js` and `wowhead.js`
-(spec §9.2).
-The throwaway Wowhead check page `poc/` lives only on branch `poc/wowhead-check` and is
-deleted in Phase 8.
+Later phases add the character, guild and search pages in `js/views/`, plus `search.js` and
+`wowhead.js` (spec §9.2).
+The Wowhead check page lives only on branch `poc/wowhead-check`, and Phase 8 deletes it.
 
 ## What this is
 
@@ -86,6 +90,9 @@ Read before writing code (both local only, not in git):
 - `uv run playwright install chromium`: first time only, downloads the browser.
 - `deno task test`: tests only. It runs with `--unstable-unsafe-proto` so that `obj["__proto__"]`
   behaves as it does in a browser. Without it, the `__proto__` tests can't fail.
+- `git switch gh-pages && git merge --no-edit main && git push && git switch main`: update the
+  test site. GitHub Pages serves branch `gh-pages`, which is `main` plus `.nojekyll`. Only when
+  b01 asks.
 - `deno task fixture`: rebuild `tests/fixtures/sample-anon.lua` from `.local/Syndicator.lua`.
   Before committing it, check that no real name, guild, realm or crafter ID is left in it.
 
