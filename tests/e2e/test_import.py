@@ -1,5 +1,6 @@
 """The import screen: file picker, drop, paste, errors, the debug panel and the copy button."""
 
+import json
 import math
 import re
 from datetime import UTC, datetime
@@ -112,6 +113,25 @@ def test_debug_panel_lists_unknown_keys(page: Page) -> None:
     paste_and_import(page, lua.replace("newThing = 1", "newThing = 1, money = 100"))
     expect(page.locator("#summary")).to_have_text(summary.replace("0c", "1s"))
     expect(page.locator("#debug")).to_be_hidden()
+
+
+def test_text_from_the_file_stays_text(page: Page) -> None:
+    """Key names and dates come straight from the file and must never turn into HTML."""
+    page.goto("/?debug=1")
+    paste_and_import(page, 'SYNDICATOR_DATA = { Characters = { ["A-R"] = { ["<b>k</b>"] = 1 } } }')
+    expect(page.locator("#unknown-keys li")).to_have_text(["Character A-R: <b>k</b>"])
+    expect(page.locator("#unknown-keys b")).to_have_count(0)
+
+    snapshot = {
+        "format": "fiv-snapshot",
+        "schemaVersion": 1,
+        "importedAt": "<b>x</b>",
+        "characters": [],
+        "guilds": [],
+    }
+    paste_and_import(page, json.dumps(snapshot))
+    expect(page.locator("#imported-at")).to_have_text("Imported: <b>x</b>")
+    expect(page.locator("#imported-at b")).to_have_count(0)
 
 
 def test_a_10_mb_file_imports_within_3_seconds(page: Page, tmp_path: Path) -> None:
