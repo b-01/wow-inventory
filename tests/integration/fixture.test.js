@@ -7,6 +7,8 @@ import { normalise } from "../../js/syndicator.js";
 import { formatMoney } from "../../js/money.js";
 import { summarise, validateSnapshot } from "../../js/snapshot.js";
 import { importText } from "../../js/import-export.js";
+import { overviewModel } from "../../js/views/overview.js";
+import { DEFAULT_SETTINGS } from "../../js/settings.js";
 
 /** @typedef {import("../../js/types.js").Character} Character */
 /** @typedef {import("../../js/types.js").Container} Container */
@@ -166,6 +168,21 @@ Deno.test("fixture: account gold total", () => {
   const total = snapshot.characters.reduce((sum, c) => sum + c.money, 0);
   assertStrictEquals(total, 1034032);
   assertStrictEquals(formatMoney(total), "103g 40s 32c");
+});
+
+Deno.test("fixture: overview", () => {
+  const model = overviewModel(snapshot, DEFAULT_SETTINGS, "gold");
+  assertEquals(model.characters.map((c) => c.name), [
+    "Alpha Test",
+    "Charlie Test",
+    "Bravo Test",
+    "Delta Test",
+  ]);
+  assertStrictEquals(model.total, 1034032);
+  const [alpha, , , delta] = model.characters;
+  assertEquals(alpha.bags, { used: 44, total: 74 });
+  assertEquals(alpha.bank, { used: 55, total: 58 });
+  assertStrictEquals(delta.bank, null);
 });
 
 Deno.test("fixture: every crafter ID is the fake one", () => {
