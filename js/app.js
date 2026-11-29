@@ -5,7 +5,7 @@
 
 import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
-import { parseRoute } from "./router.js";
+import { pageToShow, parseRoute } from "./router.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
 import {
@@ -20,7 +20,7 @@ import {
 
 /** @typedef {import("./types.js").Snapshot} Snapshot */
 /** @typedef {import("./import-export.js").ImportResult} ImportResult */
-/** @typedef {import("./router.js").Route} Route */
+/** @typedef {import("./router.js").Page} Page */
 
 const NO_STORAGE_MESSAGE =
   "This browser doesn't let the site save data. Imports still work, but are gone when you close the page.";
@@ -49,20 +49,20 @@ const PAGES = /** @type {const} */ ({
   settings: "#/settings",
 });
 
-/** @type {Route["page"] | null} */
+/** @type {Page | null} */
 let shownPage = null;
 
 /**
- * Shows the page the address asks for and hides the others. With no data the Overview has
- * nothing to show, so the Import screen shows instead (spec §5.1).
+ * Shows the page the address asks for and hides the others. `pageToShow` picks the page, for
+ * example the Import screen when there is no data (spec §5.1).
  */
 function render() {
   const route = parseRoute(location.hash);
-  /** @type {Route["page"]} */
-  const page = current === null && route.page === "overview" ? "import" : route.page;
+  const page = pageToShow(route, current, settings);
   if (current === null) clearOverview();
-  else if (route.page === "overview") {
-    renderOverview(overviewModel(current, settings, route.sort), route.sort);
+  else if (page === "overview") {
+    const sort = route.page === "overview" ? route.sort : "gold";
+    renderOverview(overviewModel(current, settings, sort), sort);
   }
   // Another page starts at its top. The first render leaves the browser's own scroll position
   // alone, and a new sort keeps it.
