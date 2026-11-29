@@ -1,6 +1,7 @@
 // Turns imported text (Syndicator's .lua file or an exported snapshot .json) into a snapshot,
-// names export files, and runs the import screen. Only setupImport touches the page, so the rest
-// can be tested without a browser.
+// names export files, runs the import screen and downloads exports. Only setupImport,
+// clearImportScreen and downloadSnapshot touch the page, so the rest can be tested without a
+// browser.
 
 import { byId } from "./dom.js";
 import { LuaParseError, parseLua } from "./lua-parser.js";
