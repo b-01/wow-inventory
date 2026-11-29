@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests/fixtures/sample-anon.lua"
@@ -22,6 +22,12 @@ FIXTURE_SUMMARY = "4 characters · 1 guild · 210 item stacks · 103g 40s 32c"
 def fixture_text() -> str:
     """The fixture as text. read_text() would turn its CRLF line breaks into LF."""
     return FIXTURE.read_bytes().decode("utf-8")
+
+
+def import_fixture(page: Page) -> None:
+    """Imports the fixture through the file picker and waits until it is shown."""
+    page.set_input_files("#file-input", FIXTURE)
+    expect(page.locator("#summary")).to_have_text(FIXTURE_SUMMARY)
 
 
 def paste_and_import(page: Page, text: str) -> None:

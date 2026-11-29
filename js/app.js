@@ -1,20 +1,25 @@
-// Starts the site: loads the saved snapshot, fills the header and connects the import screen,
-// export and "Delete all data". The snapshot being shown lives in `current` and nowhere else; the
-// header is always drawn from it.
+// Starts the site: loads the saved snapshot and settings, fills the header, shows the page the
+// address asks for and connects the import screen, export, the settings and "Delete all data".
+// The snapshot being shown lives in `current` and the settings in `settings`, and nowhere else;
+// the header, the pages and the checkboxes are always drawn from them.
 
-import { byId } from "./dom.js";
+import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
+import { parseRoute } from "./router.js";
 import { summarise } from "./snapshot.js";
 import {
   clearItemCache,
   deleteAllData,
+  loadSettings,
   loadSnapshot,
   openStorage,
+  saveSettings,
   saveSnapshot,
 } from "./storage.js";
 
 /** @typedef {import("./types.js").Snapshot} Snapshot */
 /** @typedef {import("./import-export.js").ImportResult} ImportResult */
+/** @typedef {import("./router.js").Route} Route */
 
 const NO_STORAGE_MESSAGE =
   "This browser doesn't let the site save data. Imports still work, but are gone when you close the page.";
@@ -34,6 +39,30 @@ const exportButton = byId("export", HTMLButtonElement);
 
 /** @type {Snapshot | null} */
 let current = null;
+let settings = loadSettings(storage);
+
+/** Each page's section and the address its nav link points to. */
+const PAGES = /** @type {const} */ ({
+  overview: "#/",
+  import: "#/import",
+  settings: "#/settings",
+});
+
+/**
+ * Shows the page the address asks for and hides the others. With no data the Overview has
+ * nothing to show, so the Import screen shows instead (spec §5.1).
+ */
+function render() {
+  const route = parseRoute(location.hash);
+  /** @type {Route["page"]} */
+  const page = current === null && route.page === "overview" ? "import" : route.page;
+  for (const [id, href] of Object.entries(PAGES)) {
+    byId(id, HTMLElement).hidden = id !== page;
+    const link = byId("nav", HTMLElement).querySelector(`a[href="${href}"]`);
+    if (id === page) link?.setAttribute("aria-current", "page");
+    else link?.removeAttribute("aria-current");
+  }
+}
 
 /** Shows the import date, the file date, the summary and Export for `current`, or hides them. */
 function renderHeader() {
@@ -73,6 +102,9 @@ function onImported(result) {
   } else {
     notice.textContent = saved.reason === "full" ? NOT_SAVED_MESSAGE : NO_STORAGE_MESSAGE;
   }
+  // In debug mode the Import screen stays, so the list of unknown keys can be read.
+  location.hash = isDebugMode() ? "#/import" : "#/";
+  render();
 }
 
 exportButton.addEventListener("click", () => {
@@ -99,7 +131,25 @@ byId("delete-all", HTMLButtonElement).addEventListener("click", () => {
   clearImportScreen();
   storageFull.hidden = true;
   notice.textContent = DELETED_MESSAGE;
+  render();
 });
+
+/**
+ * Connects a settings checkbox: it starts from `settings` and saves every change.
+ * @param {string} id
+ * @param {keyof import("./settings.js").Settings} key
+ */
+function setupCheckbox(id, key) {
+  const checkbox = byId(id, HTMLInputElement);
+  checkbox.checked = settings[key];
+  checkbox.addEventListener("change", () => {
+    settings = { ...settings, [key]: checkbox.checked };
+    saveSettings(storage, settings);
+  });
+}
+
+setupCheckbox("setting-guild-gold", "includeGuildGold");
+setupCheckbox("setting-show-hidden", "showHidden");
 
 if (storage === null) notice.textContent = NO_STORAGE_MESSAGE;
 const loaded = loadSnapshot(storage);
@@ -107,3 +157,5 @@ if (loaded.status === "ok") current = loaded.snapshot;
 if (loaded.status === "unreadable") notice.textContent = UNREADABLE_MESSAGE;
 renderHeader();
 setupImport({ onImported });
+addEventListener("hashchange", render);
+render();

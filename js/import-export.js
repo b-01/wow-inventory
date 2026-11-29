@@ -3,7 +3,7 @@
 // clearImportScreen and downloadSnapshot touch the page, so the rest can be tested without a
 // browser.
 
-import { byId } from "./dom.js";
+import { byId, isDebugMode } from "./dom.js";
 import { LuaParseError, parseLua } from "./lua-parser.js";
 import { ImportError, normalise } from "./syndicator.js";
 import { SnapshotError, validateSnapshot } from "./snapshot.js";
@@ -190,8 +190,7 @@ export function clearImportScreen() {
  */
 function showUnknownKeys(unknownKeys) {
   const panel = byId("debug", HTMLElement);
-  const show = unknownKeys !== null &&
-    new URLSearchParams(location.search).get("debug") === "1";
+  const show = unknownKeys !== null && isDebugMode();
   panel.hidden = !show;
   if (!show) return;
 

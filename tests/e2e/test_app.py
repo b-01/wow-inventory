@@ -1,0 +1,61 @@
+"""The app shell: which page shows for which address, the nav links and saved settings."""
+
+import json
+import re
+
+from conftest import import_fixture
+from playwright.sync_api import Page, expect
+
+
+def test_import_opens_the_overview(page: Page) -> None:
+    page.goto("/")
+    import_fixture(page)
+    expect(page.locator("#overview")).to_be_visible()
+    expect(page.locator("#import")).to_be_hidden()
+    expect(page).to_have_url(re.compile(r"#/$"))
+    expect(page.locator("#nav a[href='#/']")).to_have_attribute("aria-current", "page")
+
+
+def test_without_data_the_overview_shows_the_import_screen(page: Page) -> None:
+    page.goto("/#/")
+    expect(page.locator("#import")).to_be_visible()
+    expect(page.locator("#overview")).to_be_hidden()
+
+    page.goto("/#/settings")
+    expect(page.locator("#settings")).to_be_visible()
+    expect(page.locator("#import")).to_be_hidden()
+
+
+def test_nav_links_and_the_back_button(page: Page) -> None:
+    page.goto("/")
+    import_fixture(page)
+
+    page.click("#nav a[href='#/import']")
+    expect(page.locator("#import")).to_be_visible()
+    page.click("#nav a[href='#/settings']")
+    expect(page.locator("#settings")).to_be_visible()
+    expect(page.locator("#import")).to_be_hidden()
+
+    page.go_back()
+    expect(page.locator("#import")).to_be_visible()
+
+
+def test_unknown_address_shows_the_overview(page: Page) -> None:
+    page.goto("/")
+    import_fixture(page)
+
+    page.goto("/#/char/x/bags")
+    expect(page.locator("#overview")).to_be_visible()
+    page.goto("/#/nonsense")
+    expect(page.locator("#overview")).to_be_visible()
+
+
+def test_settings_are_saved(page: Page) -> None:
+    page.goto("/#/settings")
+    page.check("#setting-show-hidden")
+    saved = page.evaluate('localStorage.getItem("fiv.settings.v1")')
+    assert json.loads(saved) == {"includeGuildGold": False, "showHidden": True}
+
+    page.reload()
+    expect(page.locator("#setting-show-hidden")).to_be_checked()
+    expect(page.locator("#setting-guild-gold")).not_to_be_checked()

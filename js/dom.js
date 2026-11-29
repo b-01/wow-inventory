@@ -13,3 +13,12 @@ export function byId(id, type) {
   if (!(element instanceof type)) throw new Error(`#${id} is missing or isn't a ${type.name}`);
   return element;
 }
+
+/**
+ * True with `?debug=1` in the address. Only then does the debug panel show (spec §6.1), and an
+ * import stays on the Import screen so the panel can be read.
+ * @returns {boolean}
+ */
+export function isDebugMode() {
+  return new URLSearchParams(location.search).get("debug") === "1";
+}

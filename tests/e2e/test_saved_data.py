@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from conftest import FIXTURE, FIXTURE_SUMMARY, paste_and_import
+from conftest import FIXTURE_SUMMARY, import_fixture, paste_and_import
 from playwright.sync_api import Browser, Page, expect
 
 STILL_FULL_TEXT = (
@@ -15,11 +15,6 @@ NOT_SAVED_TEXT = "The data is shown, but it isn't saved yet."
 UNREADABLE_TEXT = (
     "Your saved data can't be read by this version of the site. Import the file again."
 )
-
-
-def import_fixture(page: Page) -> None:
-    page.set_input_files("#file-input", FIXTURE)
-    expect(page.locator("#summary")).to_have_text(FIXTURE_SUMMARY)
 
 
 def stored(page: Page, key: str) -> Any:
@@ -62,6 +57,7 @@ def test_delete_all_data_asks_first(page: Page) -> None:
         }"""
     )
 
+    page.goto("/#/settings")
     page.once("dialog", lambda dialog: dialog.dismiss())
     page.click("#delete-all")
     expect(page.locator("#summary")).to_have_text(FIXTURE_SUMMARY)
@@ -86,6 +82,7 @@ def test_delete_all_data_leaves_nothing_from_the_file_on_the_page(page: Page) ->
     expect(page.locator("#summary")).to_have_text("1 character · 0 guilds · 0 item stacks · 0c")
     expect(page.locator("#debug")).to_be_visible()
 
+    page.click("#nav a[href='#/settings']")
     page.once("dialog", lambda dialog: dialog.accept())
     page.click("#delete-all")
     expect(page.locator("#notice")).to_have_text("All data deleted.")

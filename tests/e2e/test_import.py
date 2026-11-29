@@ -68,6 +68,7 @@ def test_a_failed_import_keeps_the_data_and_shows_the_error_as_text(page: Page) 
     page.set_input_files("#file-input", FIXTURE)
     expect(page.locator("#summary")).to_have_text(FIXTURE_SUMMARY)
 
+    page.goto("/#/import")
     paste_and_import(page, "SYNDICATOR_DATA = <b>x</b>")
     status = page.locator("#status")
     expect(status).to_have_text('Couldn\'t read the file at line 1: unexpected character "<".')
@@ -93,9 +94,10 @@ def test_debug_panel_lists_unknown_keys(page: Page) -> None:
     expect(page.locator("#summary")).to_have_text(summary)
     expect(page.locator("#debug")).to_be_visible()
     expect(page.locator("#unknown-keys li")).to_have_text(["Character A-R: newThing"])
+    expect(page.locator("#import")).to_be_visible()
 
     # Different money, so the summary shows when this second import is done.
-    page.goto("/")
+    page.goto("/#/import")
     paste_and_import(page, lua.replace("newThing = 1", "newThing = 1, money = 100"))
     expect(page.locator("#summary")).to_have_text(summary.replace("0c", "1s"))
     expect(page.locator("#debug")).to_be_hidden()
