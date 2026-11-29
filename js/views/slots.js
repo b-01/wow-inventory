@@ -88,12 +88,16 @@ const failedIcons = new Set();
  * fails to load is removed again, so the initials show.
  * @param {ParentNode} root
  * @param {(itemId: number) => string | undefined} iconOf the icon name Wowhead gave for the item
+ * @param {number} [onlyItemId] only this item's tiles, for example when its data just arrived
  * @returns {number[]} the items whose tiles are still without an icon, each once, in page order
  */
-export function showIcons(root, iconOf) {
+export function showIcons(root, iconOf, onlyItemId) {
   /** @type {Set<number>} */
   const without = new Set();
-  for (const tile of root.querySelectorAll(".slot[data-item-id]")) {
+  const tiles = onlyItemId === undefined
+    ? ".slot[data-item-id]"
+    : `.slot[data-item-id="${onlyItemId}"]`;
+  for (const tile of root.querySelectorAll(tiles)) {
     if (!(tile instanceof HTMLElement) || tile.querySelector(".icon") !== null) continue;
     const itemId = Number(tile.dataset.itemId);
     const icon = iconOf(itemId);

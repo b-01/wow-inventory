@@ -84,7 +84,7 @@ const itemInfo = createItemInfoLoader({
     settings.wowhead ? fetch(url, { signal }) : Promise.reject(new Error("Wowhead is off")),
   timeoutMs: ITEM_REQUEST_TIMEOUT_MS,
   now: () => Date.now(),
-  onLoaded: () => showIcons(document, iconOf),
+  onLoaded: (itemId) => showIcons(document, iconOf, itemId),
   // A cache that can't be saved only costs a few requests next time, so the result is ignored.
   // After "Delete all data" a request that ends late saves nothing.
   onIdle: () => {

@@ -322,3 +322,22 @@ def test_wowhead_names_items_the_file_left_unnamed(page: Page) -> None:
     expect(tile).to_have_attribute("data-quality", "1")
     page.locator("#search-box").press_sequentially("linen")
     expect(page.locator(".result .item-name")).to_have_text(["Linen Cloth"])
+
+
+def test_show_icons_for_one_item(page: Page) -> None:
+    """When one item's data arrives, only that item's tiles are looked at."""
+    serve_wowhead(page)
+    start(page)
+    # With the setting off the site adds no icons itself, so every icon below is from this call.
+    page.goto("/#/settings")
+    page.uncheck("#setting-wowhead")
+    open_tab(page, ALPHA, "bags")
+    page.evaluate(
+        """async () => {
+            const { showIcons } = await import("./js/views/slots.js");
+            showIcons(document.querySelector("#character"), () => "inv_misc_rune_01", 6948);
+        }"""
+    )
+    hearthstones = page.locator('#character .slot[data-item-id="6948"]').count()
+    assert hearthstones > 0
+    expect(page.locator("#character img.icon")).to_have_count(hearthstones)
