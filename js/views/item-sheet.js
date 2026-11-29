@@ -60,16 +60,24 @@ export function openItemSheet(item, where) {
 /**
  * Makes a click or tap outside the sheet close it. Call once at start-up. A click on the dark
  * backdrop has the dialog itself as its target, the same as a click on the sheet's padding, so
- * the click's point is checked against the sheet's box instead.
+ * the click's point is checked against the sheet's box instead. The press must be outside too:
+ * dragging a text selection from the sheet onto the backdrop also ends in such a click.
  */
 export function setupItemSheet() {
   const sheet = byId("item-sheet", HTMLDialogElement);
-  sheet.addEventListener("click", (event) => {
-    if (event.target !== sheet) return;
+  /** @param {MouseEvent} event */
+  const onBackdrop = (event) => {
+    if (event.target !== sheet) return false;
     const box = sheet.getBoundingClientRect();
-    const inside = event.clientX >= box.left && event.clientX <= box.right &&
-      event.clientY >= box.top && event.clientY <= box.bottom;
-    if (!inside) sheet.close();
+    return event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom;
+  };
+  let pressedOnBackdrop = false;
+  sheet.addEventListener("pointerdown", (event) => {
+    pressedOnBackdrop = onBackdrop(event);
+  });
+  sheet.addEventListener("click", (event) => {
+    if (pressedOnBackdrop && onBackdrop(event)) sheet.close();
   });
 }
 

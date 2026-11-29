@@ -119,3 +119,20 @@ def test_a_tap_outside_closes_the_sheet(page: Page) -> None:
     page.mouse.click(4, 730)
     expect(sheet).to_be_hidden()
     expect(tile).to_be_focused()
+
+
+def test_dragging_a_selection_out_of_the_sheet_keeps_it_open(page: Page) -> None:
+    """Selecting text that ends on the backdrop gives a click on the dialog outside its box."""
+    page.set_viewport_size({"width": 360, "height": 740})
+    open_alpha(page)
+    page.locator("#character .slot").first.click()
+    sheet = page.locator("#item-sheet")
+    expect(sheet).to_be_visible()
+
+    total = sheet.locator(".total").bounding_box()
+    assert total is not None
+    page.mouse.move(total["x"] + 2, total["y"] + total["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(4, 730, steps=5)
+    page.mouse.up()
+    expect(sheet).to_be_visible()
