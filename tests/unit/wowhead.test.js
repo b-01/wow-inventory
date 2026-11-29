@@ -76,17 +76,23 @@ Deno.test("isItemInfo checks cache entries", () => {
 
 /**
  * A stand-in for fetch that records each address and lets the test decide when each answer
- * arrives. The answers are real Response objects.
+ * arrives. The answers are real Response objects. Like the real fetch, it fails when its signal
+ * is aborted.
  */
 function fakeFetch() {
   /** @type {string[]} */
   const asked = [];
   /** @type {Map<string, PromiseWithResolvers<Response>>} */
   const pending = new Map();
-  /** @param {string} url */
-  const fetch = (url) => {
+  /**
+   * @param {string} url
+   * @param {AbortSignal} signal
+   */
+  const fetch = (url, signal) => {
     asked.push(url);
+    /** @type {PromiseWithResolvers<Response>} */
     const answer = Promise.withResolvers();
+    signal.addEventListener("abort", () => answer.reject(signal.reason));
     pending.set(url, answer);
     return answer.promise;
   };
@@ -116,14 +122,16 @@ function answersArrive() {
 /**
  * @param {ReturnType<typeof fakeFetch>} fake
  * @param {Map<number, import("../../js/wowhead.js").ItemInfo>} [cache]
+ * @param {number} [timeoutMs] longer than any test waits, unless the test is about it
  */
-function loaderFor(fake, cache = new Map()) {
+function loaderFor(fake, cache = new Map(), timeoutMs = 1000) {
   /** @type {number[]} */
   const loaded = [];
   let idle = 0;
   const loader = createItemInfoLoader({
     cache,
     fetch: fake.fetch,
+    timeoutMs,
     now: () => 42,
     onLoaded: (itemId) => loaded.push(itemId),
     onIdle: () => idle += 1,
@@ -216,6 +224,25 @@ Deno.test("clear drops waiting items and answers that arrive after it", async ()
   assertEquals(cache.size, 0);
   assertEquals(loaded, []);
   assertEquals(fake.asked, urls([1, 2, 3, 4, 5, 6]));
+});
+
+Deno.test("a request that takes too long fails and frees its slot", async () => {
+  const fake = fakeFetch();
+  const { loader, cache, loaded } = loaderFor(fake, new Map(), 20);
+  loader.request([1, 2, 3, 4, 5, 6, 7]);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assertEquals(fake.asked, urls([1, 2, 3, 4, 5, 6, 7]));
+  assertEquals(cache.size, 0);
+  loader.request([1]);
+  assertEquals(fake.asked.length, 7);
+
+  await fake.answer(1, "2589");
+  await answersArrive();
+  assertEquals(cache.size, 0);
+  assertEquals(loaded, []);
+  // Answered, so no request and no timer is left when the test ends.
+  for (const itemId of [2, 3, 4, 5, 6, 7]) await fake.answer(itemId, "2589");
+  await answersArrive();
 });
 
 Deno.test("withWowheadNames fills in what the file doesn't have", () => {

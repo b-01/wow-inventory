@@ -85,6 +85,12 @@ export function isItemInfo(value) {
 export const ITEM_REQUEST_LIMIT = 6;
 
 /**
+ * A request that takes longer counts as failed, so one that never answers doesn't hold one of the
+ * ITEM_REQUEST_LIMIT places until the page is loaded again.
+ */
+export const ITEM_REQUEST_TIMEOUT_MS = 10_000;
+
+/**
  * @typedef {object} ItemInfoLoader
  * @property {(itemIds: number[]) => void} request asks Wowhead for the items that aren't cached,
  *   waiting, under way or failed in this page load
@@ -96,7 +102,9 @@ export const ITEM_REQUEST_LIMIT = 6;
 /**
  * @typedef {object} ItemInfoLoaderOptions
  * @property {Map<number, ItemInfo>} cache filled with each good answer; app.js saves it
- * @property {(url: string) => Promise<Response>} fetch
+ * @property {(url: string, signal: AbortSignal) => Promise<Response>} fetch has to fail when the
+ *   signal is aborted, as the browser's fetch does with `{ signal }`
+ * @property {number} timeoutMs how long a request may take before it is aborted
  * @property {() => number} now milliseconds since 1970
  * @property {(itemId: number) => void} onLoaded runs after an item is added to the cache
  * @property {() => void} onIdle runs whenever the last request ends and nothing waits, even if
@@ -106,11 +114,11 @@ export const ITEM_REQUEST_LIMIT = 6;
 /**
  * A queue of requests for item data. Each item is asked for once per page load: an unknown item
  * or a failed request isn't asked again until the page is loaded again, so an offline browser
- * doesn't retry in a loop. Never throws.
+ * doesn't retry in a loop. A request that takes longer than `timeoutMs` fails too. Never throws.
  * @param {ItemInfoLoaderOptions} options
  * @returns {ItemInfoLoader}
  */
-export function createItemInfoLoader({ cache, fetch, now, onLoaded, onIdle }) {
+export function createItemInfoLoader({ cache, fetch, timeoutMs, now, onLoaded, onIdle }) {
   /** @type {number[]} */
   const waiting = [];
   /** Every item queued since the page loaded or since clear(), whatever became of it. */
@@ -136,15 +144,19 @@ export function createItemInfoLoader({ cache, fetch, now, onLoaded, onIdle }) {
    * @param {number} startedIn the generation the request started in
    */
   async function load(itemId, startedIn) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetch(itemDataUrl(itemId));
+      const response = await fetch(itemDataUrl(itemId), controller.signal);
       if (!response.ok) return;
       const info = readItemInfo(await response.json(), now());
       if (info === null || startedIn !== generation) return;
       cache.set(itemId, info);
       onLoaded(itemId);
     } catch {
-      // The request failed or the answer isn't JSON. The item keeps its initials.
+      // The request failed, took too long or the answer isn't JSON. The item keeps its initials.
+    } finally {
+      clearTimeout(timer);
     }
   }
 

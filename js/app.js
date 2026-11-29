@@ -21,6 +21,7 @@ import { clearSearch, renderSearch } from "./views/search-view.js";
 import { showIcons } from "./views/slots.js";
 import {
   createItemInfoLoader,
+  ITEM_REQUEST_TIMEOUT_MS,
   TOOLTIP_SCRIPT_URL,
   TOOLTIP_SETTINGS,
   withWowheadNames,
@@ -79,7 +80,9 @@ const itemCache = loadItemCache(storage, Date.now());
 const itemInfo = createItemInfoLoader({
   cache: itemCache,
   // Requests still waiting when the setting is turned off fail instead of going out (spec §6.11).
-  fetch: (url) => settings.wowhead ? fetch(url) : Promise.reject(new Error("Wowhead is off")),
+  fetch: (url, signal) =>
+    settings.wowhead ? fetch(url, { signal }) : Promise.reject(new Error("Wowhead is off")),
+  timeoutMs: ITEM_REQUEST_TIMEOUT_MS,
   now: () => Date.now(),
   onLoaded: () => showIcons(document, iconOf),
   // A cache that can't be saved only costs a few requests next time, so the result is ignored.
