@@ -9,6 +9,9 @@ pytestmark = pytest.mark.live
 
 
 def test_live_icons_and_a_forever_tooltip(page: Page) -> None:
+    # Neither the site nor Wowhead's script may cause an error on the page.
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto("/")
     import_fixture(page)
     page.goto("/#/char/Alpha%20Test-Testrealm/equipped")
@@ -32,3 +35,4 @@ def test_live_icons_and_a_forever_tooltip(page: Page) -> None:
     page.keyboard.press("Enter")
     expect(page.locator("#item-sheet")).to_be_visible()
     assert page.url == url
+    assert errors == []
