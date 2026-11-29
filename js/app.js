@@ -7,6 +7,7 @@ import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
 import { parseRoute } from "./router.js";
 import { summarise } from "./snapshot.js";
+import { overviewModel, renderOverview } from "./views/overview.js";
 import {
   clearItemCache,
   deleteAllData,
@@ -56,6 +57,9 @@ function render() {
   const route = parseRoute(location.hash);
   /** @type {Route["page"]} */
   const page = current === null && route.page === "overview" ? "import" : route.page;
+  if (route.page === "overview" && current !== null) {
+    renderOverview(overviewModel(current, settings, route.sort), route.sort);
+  }
   for (const [id, href] of Object.entries(PAGES)) {
     byId(id, HTMLElement).hidden = id !== page;
     const link = byId("nav", HTMLElement).querySelector(`a[href="${href}"]`);

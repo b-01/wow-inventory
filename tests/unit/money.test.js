@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { formatMoney, moneyParts } from "../../js/money.js";
+import { formatMoney, formatMoneyPart, moneyParts } from "../../js/money.js";
 
 Deno.test("formatMoney shows 0 as 0c", () => assertEquals(formatMoney(0), "0c"));
 
@@ -22,4 +22,9 @@ Deno.test("moneyParts splits copper", () => {
     { value: 78, unit: "c" },
   ]);
   assertEquals(moneyParts(0), [{ value: 0, unit: "c" }]);
+});
+
+Deno.test("formatMoneyPart groups thousands", () => {
+  assertEquals(formatMoneyPart({ value: 1234, unit: "g" }), "1,234g");
+  assertEquals(formatMoneyPart({ value: 5, unit: "c" }), "5c");
 });

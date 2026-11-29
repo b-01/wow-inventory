@@ -1,5 +1,7 @@
 // Small helpers for working with the page.
 
+import { formatMoneyPart, moneyParts } from "./money.js";
+
 /**
  * Finds an element by ID and checks its type, so a renamed or missing element fails right away
  * with a clear message instead of somewhere later.
@@ -21,4 +23,24 @@ export function byId(id, type) {
  */
 export function isDebugMode() {
   return new URLSearchParams(location.search).get("debug") === "1";
+}
+
+/**
+ * Builds money for the page: one `<span class="coin" data-unit="g|s|c">` per part, so CSS can give
+ * each coin its colour (spec §6.4). The text equals formatMoney(copper).
+ * @param {number} copper
+ * @returns {HTMLSpanElement}
+ */
+export function moneyElement(copper) {
+  const money = document.createElement("span");
+  money.className = "money";
+  moneyParts(copper).forEach((part, index) => {
+    if (index > 0) money.append(" ");
+    const coin = document.createElement("span");
+    coin.className = "coin";
+    coin.dataset.unit = part.unit;
+    coin.textContent = formatMoneyPart(part);
+    money.append(coin);
+  });
+  return money;
 }

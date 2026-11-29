@@ -1,5 +1,8 @@
 // The Overview page (spec §6.4): the account's gold and one card per character. overviewModel
-// works out what to show and needs no page, so Deno can test it.
+// works out what to show and needs no page, so Deno can test it. renderOverview draws it, and
+// puts every text from the file in with textContent only.
+
+import { byId, moneyElement } from "../dom.js";
 
 /** @typedef {import("../types.js").Snapshot} Snapshot */
 /** @typedef {import("../types.js").Character} Character */
@@ -50,6 +53,137 @@ export function overviewModel(snapshot, settings, sort) {
   if (settings.includeGuildGold) total += guilds.reduce((sum, guild) => sum + guild.money, 0);
 
   return { total, includesGuildGold: settings.includeGuildGold, characters, guilds };
+}
+
+const EMPTY_MESSAGE =
+  "No characters to show. Characters hidden in Syndicator appear when you turn them on in Settings.";
+
+/**
+ * Replaces what `#overview` shows.
+ * @param {OverviewModel} model
+ * @param {Sort} sort marks the active sort link
+ */
+export function renderOverview(model, sort) {
+  const label = element(
+    "p",
+    model.includesGuildGold ? "Account total, with guild gold" : "Account total",
+  );
+  label.id = "total-label";
+  const total = element("p");
+  total.id = "account-total";
+  total.className = "big";
+  total.append(moneyElement(model.total));
+
+  const sortLine = element("p", "Sort by ");
+  sortLine.id = "sort";
+  sortLine.append(
+    sortLink("#/", "gold", sort === "gold"),
+    " · ",
+    sortLink("#/?sort=name", "name", sort === "name"),
+  );
+
+  const list = element("ul");
+  list.id = "characters";
+  list.append(...model.characters.map(characterCard));
+
+  /** @type {HTMLElement[]} */
+  const children = [element("h2", "Overview"), label, total, sortLine, list];
+  if (model.characters.length === 0) {
+    const empty = element("p", EMPTY_MESSAGE);
+    empty.id = "no-characters";
+    children.push(empty);
+  }
+  if (model.guilds.length > 0) children.push(guildList(model.guilds));
+  byId("overview", HTMLElement).replaceChildren(...children);
+}
+
+/**
+ * @param {string} href
+ * @param {string} text
+ * @param {boolean} active
+ * @returns {HTMLAnchorElement}
+ */
+function sortLink(href, text, active) {
+  const link = element("a", text);
+  link.href = href;
+  if (active) link.setAttribute("aria-current", "true");
+  return link;
+}
+
+/**
+ * @param {CharacterRow} row
+ * @returns {HTMLLIElement}
+ */
+function characterCard(row) {
+  const card = element("li");
+  card.className = "character";
+
+  const name = element("h3", row.name);
+  name.className = "name";
+  if (row.classToken !== undefined) name.dataset.class = row.classToken;
+  card.append(name);
+
+  if (row.description !== "") card.append(withClass(element("p", row.description), "details"));
+  if (row.faction !== undefined) {
+    const faction = withClass(element("span", row.faction), "faction");
+    faction.dataset.faction = row.faction;
+    card.append(faction);
+  }
+  if (row.hidden) card.append(withClass(element("span", "Hidden in Syndicator"), "hidden-tag"));
+
+  const gold = withClass(element("p"), "gold");
+  gold.append(moneyElement(row.money));
+  const bank = row.bank === null ? "Bank not recorded" : `Bank ${row.bank.used}/${row.bank.total}`;
+  card.append(
+    gold,
+    withClass(element("p", `Bags ${row.bags.used}/${row.bags.total}`), "bags"),
+    withClass(element("p", bank), "bank"),
+  );
+  return card;
+}
+
+/**
+ * @param {OverviewModel["guilds"]} guilds
+ * @returns {HTMLElement}
+ */
+function guildList(guilds) {
+  const section = element("section");
+  section.id = "guilds";
+  const list = element("ul");
+  list.append(...guilds.map((guild) => {
+    const item = withClass(element("li"), "guild");
+    item.append(
+      withClass(element("span", guild.name), "guild-name"),
+      " ",
+      moneyElement(guild.money),
+    );
+    return item;
+  }));
+  section.append(element("h3", "Guild bank gold"), list);
+  return section;
+}
+
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag
+ * @param {string} [text] set with textContent, so it never turns into HTML
+ * @returns {HTMLElementTagNameMap[K]}
+ */
+function element(tag, text) {
+  const created = document.createElement(tag);
+  if (text !== undefined) created.textContent = text;
+  return created;
+}
+
+/**
+ * @template {HTMLElement} T
+ * @param {T} target
+ * @param {string} className
+ * @returns {T}
+ */
+function withClass(target, className) {
+  target.className = className;
+  return target;
 }
 
 /**

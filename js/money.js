@@ -28,9 +28,16 @@ export function moneyParts(copper) {
  * @returns {string}
  */
 export function formatMoney(copper) {
-  return moneyParts(copper)
-    .map((part) => `${groupThousands(part.value)}${part.unit}`)
-    .join(" ");
+  return moneyParts(copper).map(formatMoneyPart).join(" ");
+}
+
+/**
+ * Formats one part, e.g. `1,234g`.
+ * @param {MoneyPart} part
+ * @returns {string}
+ */
+export function formatMoneyPart(part) {
+  return `${groupThousands(part.value)}${part.unit}`;
 }
 
 /**
