@@ -33,12 +33,16 @@ import {
 /** @typedef {import("./router.js").Page} Page */
 /** @typedef {import("./settings.js").Settings} Settings */
 /** @typedef {import("./search.js").SearchRequest} SearchRequest */
+/** @typedef {import("./storage.js").SaveResult} SaveResult */
 
 const NO_STORAGE_MESSAGE =
   "This browser doesn't let the site save data. Imports still work, but are gone when you close the page.";
 const NOT_SAVED_MESSAGE = "The data is shown, but it isn't saved yet.";
 const STILL_FULL_MESSAGE =
   "Storage is still full. The data is shown, but it will be gone when you close the page.";
+const SETTING_NOT_SAVED_MESSAGE = "The setting is changed, but it isn't saved yet.";
+const SETTING_STILL_FULL_MESSAGE =
+  "Storage is still full. The setting is changed, but it will be gone when you close the page.";
 const UNREADABLE_MESSAGE =
   "Your saved data can't be read by this version of the site. Import the file again.";
 const DELETE_QUESTION = "Delete all data this site saved in this browser? This can't be undone.";
@@ -178,12 +182,19 @@ exportButton.addEventListener("click", () => {
 byId("clear-cache", HTMLButtonElement).addEventListener("click", () => {
   clearItemCache(storage);
   storageFull.hidden = true;
-  if (current === null) return;
-  const saved = saveSnapshot(storage, current);
-  if (saved.ok) {
-    notice.textContent = "";
+  // Both are saved again, because either one may be what didn't fit. The snapshot goes first and
+  // its message wins: losing the data matters more than losing a setting.
+  /** @type {SaveResult} */
+  const snapshotSaved = current === null ? { ok: true } : saveSnapshot(storage, current);
+  const settingsSaved = saveSettings(storage, settings);
+  if (!snapshotSaved.ok) {
+    notice.textContent = snapshotSaved.reason === "full" ? STILL_FULL_MESSAGE : NO_STORAGE_MESSAGE;
+  } else if (!settingsSaved.ok) {
+    notice.textContent = settingsSaved.reason === "full"
+      ? SETTING_STILL_FULL_MESSAGE
+      : NO_STORAGE_MESSAGE;
   } else {
-    notice.textContent = saved.reason === "full" ? STILL_FULL_MESSAGE : NO_STORAGE_MESSAGE;
+    notice.textContent = "";
   }
 });
 
@@ -215,8 +226,26 @@ function renderSettings() {
  */
 function changeSettings(change) {
   settings = { ...settings, ...change };
-  saveSettings(storage, settings);
+  showSettingsSaved(saveSettings(storage, settings));
   render();
+}
+
+/**
+ * Says when the settings couldn't be saved; they still work until the page is closed. A later
+ * save that works removes that message again, but leaves a message about the snapshot alone.
+ * @param {SaveResult} saved
+ */
+function showSettingsSaved(saved) {
+  if (!saved.ok) {
+    storageFull.hidden = saved.reason !== "full";
+    notice.textContent = saved.reason === "full" ? SETTING_NOT_SAVED_MESSAGE : NO_STORAGE_MESSAGE;
+  } else if (
+    notice.textContent === SETTING_NOT_SAVED_MESSAGE ||
+    notice.textContent === SETTING_STILL_FULL_MESSAGE
+  ) {
+    notice.textContent = "";
+    storageFull.hidden = true;
+  }
 }
 
 /** @type {import("./views/character.js").CharacterActions} */

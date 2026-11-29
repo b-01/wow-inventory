@@ -148,3 +148,70 @@ def test_unreadable_saved_data_asks_to_import_again(page: Page) -> None:
     page.reload()
     expect(page.locator("#notice")).to_have_text(UNREADABLE_TEXT)
     expect(page.locator("#summary")).to_be_hidden()
+
+
+SETTING_NOT_SAVED_TEXT = "The setting is changed, but it isn't saved yet."
+SETTING_STILL_FULL_TEXT = (
+    "Storage is still full. The setting is changed, but it will be gone when you close the page."
+)
+
+
+def fill_storage(page: Page, key: str) -> None:
+    """Fills localStorage to the last character with one long value under `key`."""
+    page.evaluate(
+        """key => {
+          let fits = 0;
+          let tooBig = 6_000_000;
+          while (tooBig - fits > 1) {
+            const size = Math.floor((fits + tooBig) / 2);
+            try {
+              localStorage.setItem(key, "x".repeat(size));
+              fits = size;
+            } catch {
+              tooBig = size;
+            }
+          }
+          localStorage.setItem(key, "x".repeat(fits));
+        }""",
+        key,
+    )
+
+
+def open_settings_with_full_storage(page: Page, key: str) -> None:
+    page.goto("/#/settings")
+    expect(page.locator("#settings")).to_be_visible()
+    fill_storage(page, key)
+
+
+def test_a_setting_that_cant_be_saved_says_so(page: Page) -> None:
+    open_settings_with_full_storage(page, "fiv.items.v1")
+    page.check("#setting-guild-gold")
+    expect(page.locator("#storage-full")).to_be_visible()
+    expect(page.locator("#notice")).to_have_text(SETTING_NOT_SAVED_TEXT)
+    expect(page.locator("#setting-guild-gold")).to_be_checked()
+
+    page.click("#clear-cache")
+    expect(page.locator("#storage-full")).to_be_hidden()
+    expect(page.locator("#notice")).to_have_text("")
+    assert json.loads(stored(page, "fiv.settings.v1"))["includeGuildGold"] is True
+
+
+def test_a_setting_still_not_saved_says_so(page: Page) -> None:
+    open_settings_with_full_storage(page, "other")
+    page.check("#setting-guild-gold")
+    expect(page.locator("#storage-full")).to_be_visible()
+
+    page.click("#clear-cache")
+    expect(page.locator("#notice")).to_have_text(SETTING_STILL_FULL_TEXT)
+    expect(page.locator("#storage-full")).to_be_hidden()
+
+
+def test_a_later_saved_setting_clears_the_message(page: Page) -> None:
+    open_settings_with_full_storage(page, "fiv.items.v1")
+    page.check("#setting-guild-gold")
+    expect(page.locator("#notice")).to_have_text(SETTING_NOT_SAVED_TEXT)
+
+    page.evaluate('localStorage.removeItem("fiv.items.v1")')
+    page.uncheck("#setting-guild-gold")
+    expect(page.locator("#notice")).to_have_text("")
+    expect(page.locator("#storage-full")).to_be_hidden()
