@@ -2,7 +2,8 @@
 // works out what to show and needs no page, so Deno can test it. renderOverview draws it, and
 // puts every text from the file in with textContent only.
 
-import { byId, moneyElement } from "../dom.js";
+import { byId, element, moneyElement, withClass } from "../dom.js";
+import { characterHref } from "../router.js";
 import { KEYRING_ID } from "../syndicator.js";
 
 /** @typedef {import("../types.js").Snapshot} Snapshot */
@@ -124,9 +125,12 @@ function characterCard(row) {
   const card = element("li");
   card.className = "character";
 
-  const name = element("h3", row.name);
+  const link = element("a", row.name);
+  link.href = characterHref(row.id, "bags");
+  const name = element("h3");
   name.className = "name";
   if (row.classToken !== undefined) name.dataset.class = row.classToken;
+  name.append(link);
   card.append(name);
 
   if (row.description !== "") card.append(withClass(element("p", row.description), "details"));
@@ -170,29 +174,6 @@ function guildList(guilds) {
 }
 
 /**
- * @template {keyof HTMLElementTagNameMap} K
- * @param {K} tag
- * @param {string} [text] set with textContent, so it never turns into HTML
- * @returns {HTMLElementTagNameMap[K]}
- */
-function element(tag, text) {
-  const created = document.createElement(tag);
-  if (text !== undefined) created.textContent = text;
-  return created;
-}
-
-/**
- * @template {HTMLElement} T
- * @param {T} target
- * @param {string} className
- * @returns {T}
- */
-function withClass(target, className) {
-  target.className = className;
-  return target;
-}
-
-/**
  * @param {Character} character
  * @returns {CharacterRow}
  */
@@ -201,7 +182,7 @@ function toRow(character) {
   const row = {
     id: character.id,
     name: character.name,
-    description: [character.className, character.race].filter(Boolean).join(" · "),
+    description: characterDescription(character),
     hidden: character.hidden,
     money: character.money,
     bags: countSlots(character.bags.filter((bag) => bag.id !== KEYRING_ID)),
@@ -210,6 +191,14 @@ function toRow(character) {
   if (character.classToken !== undefined) row.classToken = character.classToken;
   if (character.faction !== undefined) row.faction = character.faction;
   return row;
+}
+
+/**
+ * @param {Character} character
+ * @returns {string} class name and race joined by " · ", "" when both are missing
+ */
+export function characterDescription(character) {
+  return [character.className, character.race].filter(Boolean).join(" · ");
 }
 
 /**

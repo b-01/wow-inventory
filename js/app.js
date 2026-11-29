@@ -9,6 +9,7 @@ import { pageToShow, parseRoute } from "./router.js";
 import { normaliseSettings } from "./settings.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
+import { clearCharacter, renderCharacter } from "./views/character.js";
 import {
   clearItemCache,
   deleteAllData,
@@ -44,11 +45,12 @@ const exportButton = byId("export", HTMLButtonElement);
 let current = null;
 let settings = loadSettings(storage);
 
-/** Each page's section and the address its nav link points to. */
+/** Each page's section, and the address its nav link points to. A character page has no link. */
 const PAGES = /** @type {const} */ ({
   overview: "#/",
   import: "#/import",
   settings: "#/settings",
+  character: null,
 });
 
 /** @type {Page | null} */
@@ -61,10 +63,14 @@ let shownPage = null;
 function render() {
   const route = parseRoute(location.hash);
   const page = pageToShow(route, current, settings);
-  if (current === null) clearOverview();
-  else if (page === "overview") {
+  if (current === null) {
+    clearOverview();
+    clearCharacter();
+  } else if (page === "overview") {
     const sort = route.page === "overview" ? route.sort : "gold";
     renderOverview(overviewModel(current, settings, sort), sort);
+  } else if (page === "character" && route.page === "character") {
+    renderCharacter(current, route.id, route.tab, settings, characterActions, new Date());
   }
   // Another page starts at its top. The first render leaves the browser's own scroll position
   // alone, and a new sort keeps it.
@@ -73,6 +79,7 @@ function render() {
   renderSettings();
   for (const [id, href] of Object.entries(PAGES)) {
     byId(id, HTMLElement).hidden = id !== page;
+    if (href === null) continue;
     const link = byId("nav", HTMLElement).querySelector(`a[href="${href}"]`);
     if (id === page) link?.setAttribute("aria-current", "page");
     else link?.removeAttribute("aria-current");
@@ -175,6 +182,12 @@ function changeSettings(change) {
   saveSettings(storage, settings);
   render();
 }
+
+/** @type {import("./views/character.js").CharacterActions} */
+const characterActions = {
+  onOpen: () => {},
+  onBagView: (view) => changeSettings({ bagView: view }),
+};
 
 guildGoldBox.addEventListener("change", () => {
   changeSettings({ includeGuildGold: guildGoldBox.checked });

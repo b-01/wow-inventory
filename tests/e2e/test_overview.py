@@ -77,6 +77,21 @@ def test_hidden_characters_and_guild_gold_follow_the_settings(page: Page) -> Non
     expect(page.locator("#account-total")).to_have_text("8g")
 
 
+def test_cards_link_to_character_pages(page: Page) -> None:
+    page.goto("/")
+    import_fixture(page)
+    links = page.locator(".character .name a")
+    expect(links).to_have_text(FIXTURE_BY_GOLD)
+    hrefs = [links.nth(i).get_attribute("href") for i in range(4)]
+    assert hrefs == [
+        "#/char/Alpha%20Test-Testrealm/bags",
+        "#/char/Charlie%20Test-Testrealm/bags",
+        "#/char/Bravo%20Test-Testrealm/bags",
+        "#/char/Delta%20Test-Testrealm/bags",
+    ]
+    expect(page.locator(".guild-name a")).to_have_count(0)
+
+
 def test_no_characters_to_show(page: Page) -> None:
     page.goto("/")
     paste_and_import(

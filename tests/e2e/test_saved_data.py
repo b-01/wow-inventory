@@ -92,10 +92,12 @@ def test_delete_all_data_leaves_nothing_from_the_file_on_the_page(page: Page) ->
 
 
 def test_delete_all_data_clears_the_overview_and_the_header(page: Page) -> None:
-    """The hidden Overview and header lines must not keep names or gold from the file."""
+    """The hidden pages and header lines must not keep names or gold from the file."""
     page.goto("/")
     import_fixture(page)
     expect(page.locator("#overview .character")).to_have_count(4)
+    page.locator(".character .name a", has_text="Alpha Test").click()
+    expect(page.locator("#character .slot").first).to_be_visible()
 
     page.click("#nav a[href='#/settings']")
     page.once("dialog", lambda dialog: dialog.accept())
@@ -103,6 +105,8 @@ def test_delete_all_data_clears_the_overview_and_the_header(page: Page) -> None:
     expect(page.locator("#notice")).to_have_text("All data deleted.")
     expect(page.locator("#overview .character")).to_have_count(0)
     expect(page.locator("#overview")).not_to_contain_text("Test")
+    expect(page.locator("#character .slot")).to_have_count(0)
+    expect(page.locator("#character")).not_to_contain_text("Alpha")
     for line in ("#imported-at", "#file-saved-at", "#summary"):
         expect(page.locator(line)).to_have_text("")
 

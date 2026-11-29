@@ -44,3 +44,26 @@ export function moneyElement(copper) {
   });
   return money;
 }
+
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag
+ * @param {string} [text] set with textContent, so it never turns into HTML
+ * @returns {HTMLElementTagNameMap[K]}
+ */
+export function element(tag, text) {
+  const created = document.createElement(tag);
+  if (text !== undefined) created.textContent = text;
+  return created;
+}
+
+/**
+ * @template {HTMLElement} T
+ * @param {T} target
+ * @param {string} className
+ * @returns {T} the same element, so it can be used inline
+ */
+export function withClass(target, className) {
+  target.className = className;
+  return target;
+}
