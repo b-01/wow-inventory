@@ -169,8 +169,10 @@ class Parser {
    */
   tableKey(value, at) {
     if (typeof value === "string") return value;
-    if (typeof value === "number") return String(value);
-    return this.fail("a table key must be a string or a number", at);
+    // Booleans become "true" and "false". They could clash with string keys of the same name,
+    // but rejecting them would block the whole import over a key the site never reads.
+    if (typeof value === "number" || typeof value === "boolean") return String(value);
+    return this.fail("a table key must be a string, a number or true/false", at);
   }
 
   /** @returns {LuaValue} */

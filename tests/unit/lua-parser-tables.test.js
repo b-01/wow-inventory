@@ -10,6 +10,15 @@ Deno.test("keyed fields", () => {
   });
 });
 
+Deno.test("boolean keys become the strings true and false", () => {
+  assertEquals(parseLua("X = { [true] = 1, [false] = 2 }").X, { "true": 1, "false": 2 });
+});
+
+Deno.test("a table as a key is an error", () => {
+  const error = assertThrows(() => parseLua("X = { [{}] = 1 }"), LuaParseError);
+  assertStrictEquals(error.reason, "a table key must be a string, a number or true/false");
+});
+
 Deno.test("positional values with a trailing comma", () => {
   assertEquals(parseLua('X = { "a", "b", "c", }').X, { "1": "a", "2": "b", "3": "c" });
 });
