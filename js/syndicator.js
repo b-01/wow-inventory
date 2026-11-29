@@ -2,6 +2,8 @@
 // normalised snapshot. Everything that knows how Syndicator lays out its data lives in this file,
 // so a change in Syndicator's format is a fix in one place.
 
+import { fallbackName } from "./items.js";
+
 /** @typedef {import("./lua-parser.js").LuaValue} LuaValue */
 /** @typedef {import("./lua-parser.js").LuaTable} LuaTable */
 /** @typedef {import("./types.js").Item} Item */
@@ -141,7 +143,7 @@ export function toItem(record) {
   const item = {
     itemId,
     count: isWholeNumber(record.itemCount) && record.itemCount >= 1 ? record.itemCount : 1,
-    name: fromLink.name ?? `Item #${itemId}`,
+    name: fromLink.name ?? fallbackName(itemId),
   };
   const quality = isWholeNumber(record.quality) ? record.quality : fromLink.quality;
   if (quality !== undefined) item.quality = quality;

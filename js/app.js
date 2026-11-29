@@ -19,7 +19,12 @@ import {
 } from "./views/item-sheet.js";
 import { clearSearch, renderSearch } from "./views/search-view.js";
 import { showIcons } from "./views/slots.js";
-import { createItemInfoLoader, TOOLTIP_SCRIPT_URL, TOOLTIP_SETTINGS } from "./wowhead.js";
+import {
+  createItemInfoLoader,
+  TOOLTIP_SCRIPT_URL,
+  TOOLTIP_SETTINGS,
+  withWowheadNames,
+} from "./wowhead.js";
 import { EMPTY_SEARCH, itemPlaces, searchChips, searchItems } from "./search.js";
 import {
   clearItemCache,
@@ -153,12 +158,13 @@ function render() {
     clearSearch();
   } else if (page === "overview") {
     const sort = route.page === "overview" ? route.sort : "gold";
-    renderOverview(overviewModel(current, settings, sort), sort);
+    renderOverview(overviewModel(shown(current), settings, sort), sort);
   } else if (page === "character" && route.page === "character") {
-    renderCharacter(current, route.id, route.tab, settings, characterActions, new Date());
+    renderCharacter(shown(current), route.id, route.tab, settings, characterActions, new Date());
   } else if (page === "search" && route.page === "search") {
-    const results = searchItems(current, settings, route.search);
-    renderSearch(route.search, results, searchChips(current, settings), searchActions);
+    const named = shown(current);
+    const results = searchItems(named, settings, route.search);
+    renderSearch(route.search, results, searchChips(named, settings), searchActions);
   }
   if (current !== null) {
     loadIcons(byId(page, HTMLElement));
@@ -182,6 +188,16 @@ function render() {
     if (id === page) link?.setAttribute("aria-current", "page");
     else link?.removeAttribute("aria-current");
   }
+}
+
+/**
+ * What the pages show of a snapshot: with Wowhead on, items the file left unnamed get Wowhead's
+ * name and quality when known. `current` itself keeps what the file says.
+ * @param {Snapshot} snapshot
+ * @returns {Snapshot}
+ */
+function shown(snapshot) {
+  return settings.wowhead ? withWowheadNames(snapshot, itemInfo.info) : snapshot;
 }
 
 /** Shows the import date, the file date, the summary and Export for `current`, or hides them. */

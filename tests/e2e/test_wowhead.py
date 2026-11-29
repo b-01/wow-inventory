@@ -16,6 +16,7 @@ from conftest import (
     WOWHEAD_ANSWERS,
     block_wowhead,
     import_fixture,
+    paste_and_import,
     serve_wowhead,
 )
 from playwright.sync_api import Browser, Page, Route, expect
@@ -298,3 +299,26 @@ def test_no_tooltip_script_on_a_phone(
         expect(phone.locator("#item-sheet")).to_be_visible()
     finally:
         context.close()
+
+
+def test_wowhead_names_items_the_file_left_unnamed(page: Page) -> None:
+    serve_wowhead(page)
+    page.goto("/")
+    paste_and_import(
+        page,
+        "SYNDICATOR_DATA = { Characters = { "
+        '["N-R"] = { bags = { { { itemID = 2589, itemCount = 1 } } } } } }',
+    )
+    expect(page.locator("#overview")).to_be_visible()
+    open_tab(page, "/#/char/N-R", "bags")
+    tile = page.locator('#character [data-item-id="2589"]')
+    expect(tile).to_have_attribute("aria-label", "1× Item #2589")
+    expect(tile.locator("img.icon")).to_be_visible()
+
+    # The name shows from the next drawing of the page on.
+    open_tab(page, "/#/char/N-R", "bank")
+    open_tab(page, "/#/char/N-R", "bags")
+    expect(tile).to_have_attribute("aria-label", "1× Linen Cloth")
+    expect(tile).to_have_attribute("data-quality", "1")
+    page.locator("#search-box").press_sequentially("linen")
+    expect(page.locator(".result .item-name")).to_have_text(["Linen Cloth"])

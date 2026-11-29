@@ -7,6 +7,7 @@ import {
   itemPageUrl,
   readItemInfo,
   TOOLTIP_SCRIPT_URL,
+  withWowheadNames,
 } from "../../js/wowhead.js";
 
 /**
@@ -215,4 +216,81 @@ Deno.test("clear drops waiting items and answers that arrive after it", async ()
   assertEquals(cache.size, 0);
   assertEquals(loaded, []);
   assertEquals(fake.asked, urls([1, 2, 3, 4, 5, 6]));
+});
+
+Deno.test("withWowheadNames fills in what the file doesn't have", () => {
+  /** @type {import("../../js/types.js").Snapshot} */
+  const snapshot = {
+    format: "fiv-snapshot",
+    schemaVersion: 1,
+    importedAt: "2026-11-29T10:00:00.000Z",
+    characters: [{
+      id: "A-R",
+      name: "A",
+      realm: "R",
+      hidden: false,
+      money: 0,
+      bags: [{
+        id: 0,
+        label: "Backpack",
+        slots: [
+          { itemId: 2589, count: 1, name: "Item #2589" },
+          { itemId: 6948, count: 1, name: "Hearthstone", quality: 1 },
+          null,
+        ],
+      }],
+      equipped: {},
+      mail: [{ itemId: 7, count: 1, name: "Item #7" }],
+    }],
+    guilds: [],
+  };
+  const before = structuredClone(snapshot);
+  /** @type {Map<number, import("../../js/wowhead.js").ItemInfo>} */
+  const info = new Map([
+    [2589, { name: "Linen Cloth", quality: 1, icon: "inv_fabric_linen_01", fetchedAt: 0 }],
+    [6948, { name: "Other", quality: 4, icon: "inv_misc_rune_01", fetchedAt: 0 }],
+  ]);
+  const named = withWowheadNames(snapshot, (itemId) => info.get(itemId));
+  const [character] = named.characters;
+  assertEquals(character.bags[0].slots, [
+    { itemId: 2589, count: 1, name: "Linen Cloth", quality: 1 },
+    { itemId: 6948, count: 1, name: "Hearthstone", quality: 1 },
+    null,
+  ]);
+  assertEquals(character.mail, [{ itemId: 7, count: 1, name: "Item #7" }]);
+  assertEquals(snapshot, before);
+});
+
+Deno.test("withWowheadNames covers the bank, equipped items and guild tabs", () => {
+  const unnamed = { itemId: 2589, count: 1, name: "Item #2589" };
+  const linen = { itemId: 2589, count: 1, name: "Linen Cloth", quality: 1 };
+  /** @type {import("../../js/types.js").Snapshot} */
+  const snapshot = {
+    format: "fiv-snapshot",
+    schemaVersion: 1,
+    importedAt: "2026-11-29T10:00:00.000Z",
+    characters: [{
+      id: "A-R",
+      name: "A",
+      realm: "R",
+      hidden: false,
+      money: 0,
+      bags: [],
+      bank: [{ id: 1, label: "Tab 1", slots: [unnamed] }],
+      equipped: { 1: unnamed },
+      mail: [],
+    }],
+    guilds: [{
+      id: "G-R",
+      name: "G",
+      realm: "R",
+      money: 0,
+      tabs: [{ index: 1, slots: [unnamed] }],
+    }],
+  };
+  const info = { name: "Linen Cloth", quality: 1, icon: "inv_fabric_linen_01", fetchedAt: 0 };
+  const named = withWowheadNames(snapshot, () => info);
+  assertEquals(named.characters[0].bank?.[0].slots, [linen]);
+  assertEquals(named.characters[0].equipped, { 1: linen });
+  assertEquals(named.guilds[0].tabs[0].slots, [linen]);
 });

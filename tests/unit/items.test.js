@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { itemInitials, qualityName } from "../../js/items.js";
+import { fallbackName, itemInitials, qualityName } from "../../js/items.js";
 
 Deno.test("qualityName names every quality", () => {
   /** @type {[number | undefined, string][]} */
@@ -35,4 +35,8 @@ Deno.test("itemInitials takes the first letter of the first two words", () => {
     ["Item #6948 Box", "IB"],
   ];
   for (const [name, initials] of cases) assertEquals(itemInitials(name), initials, name);
+});
+
+Deno.test("fallbackName names an item the file left unnamed", () => {
+  assertEquals(fallbackName(2589), "Item #2589");
 });

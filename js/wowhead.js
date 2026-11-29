@@ -2,6 +2,12 @@
 // item data, the icons and the tooltip script. Wowhead's answers are checked here before the site
 // uses them, and their `tooltip` HTML is never read.
 
+import { fallbackName } from "./items.js";
+
+/** @typedef {import("./types.js").Snapshot} Snapshot */
+/** @typedef {import("./types.js").Item} Item */
+/** @typedef {import("./types.js").Container} Container */
+
 /** @typedef {{ name: string, quality: number, icon: string, fetchedAt: number }} ItemInfo */
 
 /** @typedef {"small" | "medium" | "large"} IconSize */
@@ -158,5 +164,52 @@ export function createItemInfoLoader({ cache, fetch, now, onLoaded, onIdle }) {
       waiting.length = 0;
       generation += 1;
     },
+  };
+}
+
+/**
+ * A copy of the snapshot where Wowhead fills in what the file doesn't have (spec §6.10, §12 #8):
+ * an item still named "Item #<id>" takes Wowhead's name, and an item without a quality takes
+ * Wowhead's quality. Everything else stays as the file has it, and the snapshot itself is left
+ * unchanged.
+ * @param {Snapshot} snapshot
+ * @param {(itemId: number) => ItemInfo | undefined} infoOf
+ * @returns {Snapshot}
+ */
+export function withWowheadNames(snapshot, infoOf) {
+  /**
+   * @param {Item} item
+   * @returns {Item}
+   */
+  const named = (item) => {
+    const info = infoOf(item.itemId);
+    if (info === undefined) return item;
+    const name = item.name === fallbackName(item.itemId) ? info.name : item.name;
+    const quality = item.quality ?? info.quality;
+    return name === item.name && quality === item.quality ? item : { ...item, name, quality };
+  };
+  /** @param {(Item | null)[]} slots */
+  const namedSlots = (slots) => slots.map((slot) => slot === null ? null : named(slot));
+  /**
+   * @param {Container} container
+   * @returns {Container}
+   */
+  const namedContainer = (container) => ({ ...container, slots: namedSlots(container.slots) });
+
+  return {
+    ...snapshot,
+    characters: snapshot.characters.map((character) => ({
+      ...character,
+      bags: character.bags.map(namedContainer),
+      ...(character.bank === undefined ? {} : { bank: character.bank.map(namedContainer) }),
+      equipped: Object.fromEntries(
+        Object.entries(character.equipped).map(([slot, item]) => [slot, named(item)]),
+      ),
+      mail: character.mail.map(named),
+    })),
+    guilds: snapshot.guilds.map((guild) => ({
+      ...guild,
+      tabs: guild.tabs.map((tab) => ({ ...tab, slots: namedSlots(tab.slots) })),
+    })),
   };
 }
