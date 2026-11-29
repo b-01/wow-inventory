@@ -5,6 +5,7 @@ import { assert, assertEquals, assertStrictEquals } from "@std/assert";
 import { parseLua } from "../../js/lua-parser.js";
 import { normalise } from "../../js/syndicator.js";
 import { formatMoney } from "../../js/money.js";
+import { summarise, validateSnapshot } from "../../js/snapshot.js";
 
 /** @typedef {import("../../js/types.js").Character} Character */
 /** @typedef {import("../../js/types.js").Container} Container */
@@ -178,4 +179,12 @@ Deno.test("fixture: about 10 MB parses in under 3 seconds (spec §6.1)", () => {
   parseLua(big);
   const elapsed = performance.now() - start;
   assert(elapsed < 3000, `took ${Math.round(elapsed)} ms`);
+});
+
+Deno.test("fixture: the snapshot is valid", () => {
+  assertStrictEquals(validateSnapshot(snapshot), snapshot);
+});
+
+Deno.test("fixture: summary", () => {
+  assertEquals(summarise(snapshot), "4 characters · 1 guild · 210 item stacks · 103g 40s 32c");
 });
