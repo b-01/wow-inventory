@@ -14,8 +14,8 @@ from conftest import (
     ICONS,
     ITEM_DATA,
     WOWHEAD_ANSWERS,
-    block_wowhead,
     import_fixture,
+    new_context,
     paste_and_import,
     serve_wowhead,
 )
@@ -281,14 +281,14 @@ def test_the_tooltip_script_loads_on_a_pc(page: Page) -> None:
 def test_no_tooltip_script_on_a_phone(
     browser: Browser, browser_context_args: dict[str, Any]
 ) -> None:
-    context = browser.new_context(
-        **browser_context_args,
+    context = new_context(
+        browser,
+        browser_context_args,
         viewport={"width": 360, "height": 740},
         is_mobile=True,
         has_touch=True,
     )
     try:
-        block_wowhead(context)
         phone = context.new_page()
         phone.goto("/")
         import_fixture(phone)

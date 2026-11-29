@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from playwright.sync_api import BrowserContext, Page, Route, expect
+from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests/fixtures/sample-anon.lua"
@@ -103,6 +103,15 @@ def block_wowhead(context: BrowserContext) -> None:
 def no_wowhead(request: pytest.FixtureRequest, context: BrowserContext) -> None:
     if request.node.get_closest_marker("live") is None:
         block_wowhead(context)
+
+
+def new_context(
+    browser: Browser, browser_context_args: dict[str, Any], **options: Any
+) -> BrowserContext:
+    """A second browser for a test, with the usual settings and Wowhead blocked like the first."""
+    context = browser.new_context(**browser_context_args, **options)
+    block_wowhead(context)
+    return context
 
 
 def blank_icon() -> bytes:

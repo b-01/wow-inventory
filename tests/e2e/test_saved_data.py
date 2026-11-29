@@ -5,13 +5,20 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from conftest import FIXTURE_SUMMARY, import_fixture, paste_and_import
+from conftest import (
+    FIXTURE_SUMMARY,
+    WOWHEAD_HOSTS,
+    import_fixture,
+    new_context,
+    paste_and_import,
+)
 from playwright.sync_api import Browser, Page, expect
 
 STILL_FULL_TEXT = (
     "Storage is still full. The data is shown, but it will be gone when you close the page."
 )
 NOT_SAVED_TEXT = "The data is shown, but it isn't saved yet."
+TOOLTIP_SCRIPT_URL = "https://wow.zamimg.com/js/tooltips.js"
 UNREADABLE_TEXT = (
     "Your saved data can't be read by this version of the site. Import the file again."
 )
@@ -35,16 +42,31 @@ def test_export_then_import_in_another_browser_gives_the_same_snapshot(
     download.save_as(exported)
     saved_a = stored(page, "fiv.snapshot.v1")
 
-    context_b = browser.new_context(**browser_context_args)
+    context_b = new_context(browser, browser_context_args)
+    # The other browser is a test too, so Wowhead stays blocked there (spec §11).
+    wowhead: dict[str, str] = {}
+    context_b.on(
+        "requestfinished",
+        lambda r: wowhead.update({r.url: "reached"}) if WOWHEAD_HOSTS.match(r.url) else None,
+    )
+    context_b.on(
+        "requestfailed",
+        lambda r: wowhead.update({r.url: "blocked"}) if WOWHEAD_HOSTS.match(r.url) else None,
+    )
     try:
         page_b = context_b.new_page()
         page_b.goto("/")
         page_b.set_input_files("#file-input", exported)
         expect(page_b.locator("#summary")).to_have_text(FIXTURE_SUMMARY)
         saved_b = stored(page_b, "fiv.snapshot.v1")
+        for _ in range(100):
+            if TOOLTIP_SCRIPT_URL in wowhead:
+                break
+            page_b.wait_for_timeout(50)
     finally:
         context_b.close()
     assert json.loads(saved_a) == json.loads(saved_b)
+    assert wowhead == {TOOLTIP_SCRIPT_URL: "blocked"}
 
 
 def test_delete_all_data_asks_first(page: Page) -> None:
