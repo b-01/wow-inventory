@@ -4,9 +4,11 @@
 
 import { normaliseSettings } from "./settings.js";
 import { validateSnapshot } from "./snapshot.js";
+import { isItemInfo } from "./wowhead.js";
 
 /** @typedef {import("./types.js").Snapshot} Snapshot */
 /** @typedef {import("./settings.js").Settings} Settings */
+/** @typedef {import("./wowhead.js").ItemInfo} ItemInfo */
 
 /**
  * @typedef {{ status: "empty" } | { status: "ok", snapshot: Snapshot } | { status: "unreadable" }}
@@ -17,8 +19,14 @@ import { validateSnapshot } from "./snapshot.js";
 
 /** The normalised snapshot as JSON, never the raw Lua (spec §6.2). */
 export const SNAPSHOT_KEY = "fiv.snapshot.v1";
-/** The Wowhead item cache (spec §6.2). Phase 7 fills it. */
+/** The Wowhead item cache (spec §6.2). */
 export const ITEM_CACHE_KEY = "fiv.items.v1";
+/** Wowhead data older than this is asked for again (spec §6.2). */
+export const ITEM_CACHE_DAYS = 30;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** An item ID as a cache key: a whole number from 1, written without leading zeros. */
+const ITEM_ID_KEY = /^[1-9][0-9]*$/;
 /** The settings (spec §6.11). "Delete all data" keeps them. */
 export const SETTINGS_KEY = "fiv.settings.v1";
 
@@ -96,6 +104,49 @@ export function saveSettings(storage, settings) {
   if (storage === null) return { ok: false, reason: "unavailable" };
   try {
     storage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: isQuotaError(error) ? "full" : "unavailable" };
+  }
+}
+
+/**
+ * Reads the item cache. Entries that aren't usable or are older than ITEM_CACHE_DAYS at `now` are
+ * left out, and a cache that can't be read is empty: it is only a shortcut, so nothing is lost.
+ * @param {Storage | null} storage
+ * @param {number} now milliseconds since 1970
+ * @returns {Map<number, ItemInfo>}
+ */
+export function loadItemCache(storage, now) {
+  /** @type {Map<number, ItemInfo>} */
+  const cache = new Map();
+  /** @type {unknown} */
+  let stored;
+  try {
+    stored = JSON.parse(storage?.getItem(ITEM_CACHE_KEY) ?? "{}");
+  } catch {
+    return cache;
+  }
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return cache;
+  // Object.entries lists a "__proto__" key like any other, so the key check drops it.
+  for (const [key, entry] of Object.entries(stored)) {
+    if (!ITEM_ID_KEY.test(key) || !isItemInfo(entry)) continue;
+    if (now - entry.fetchedAt > ITEM_CACHE_DAYS * DAY_MS) continue;
+    const itemId = Number(key);
+    if (Number.isSafeInteger(itemId)) cache.set(itemId, entry);
+  }
+  return cache;
+}
+
+/**
+ * @param {Storage | null} storage
+ * @param {Map<number, ItemInfo>} cache
+ * @returns {SaveResult}
+ */
+export function saveItemCache(storage, cache) {
+  if (storage === null) return { ok: false, reason: "unavailable" };
+  try {
+    storage.setItem(ITEM_CACHE_KEY, JSON.stringify(Object.fromEntries(cache)));
     return { ok: true };
   } catch (error) {
     return { ok: false, reason: isQuotaError(error) ? "full" : "unavailable" };

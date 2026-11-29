@@ -6,9 +6,11 @@ import {
   clearItemCache,
   deleteAllData,
   ITEM_CACHE_KEY,
+  loadItemCache,
   loadSettings,
   loadSnapshot,
   openStorage,
+  saveItemCache,
   saveSettings,
   saveSnapshot,
   SETTINGS_KEY,
@@ -17,6 +19,7 @@ import {
 import { DEFAULT_SETTINGS } from "../../js/settings.js";
 
 /** @typedef {import("../../js/types.js").Snapshot} Snapshot */
+/** @typedef {import("../../js/wowhead.js").ItemInfo} ItemInfo */
 
 /** @type {Snapshot} */
 const SNAPSHOT = {
@@ -122,4 +125,53 @@ storageTest("loading settings that are missing or broken gives the defaults", ()
 storageTest("settings without storage", () => {
   assertEquals(loadSettings(null), DEFAULT_SETTINGS);
   assertEquals(saveSettings(null, DEFAULT_SETTINGS), { ok: false, reason: "unavailable" });
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const LINEN = { name: "Linen Cloth", quality: 1, icon: "inv_fabric_linen_01", fetchedAt: 1000 };
+
+storageTest("the item cache is saved and loaded", () => {
+  /** @type {Map<number, ItemInfo>} */
+  const cache = new Map([[2589, LINEN]]);
+  assertEquals(saveItemCache(localStorage, cache), { ok: true });
+  assertEquals(
+    localStorage.getItem(ITEM_CACHE_KEY),
+    '{"2589":{"name":"Linen Cloth","quality":1,"icon":"inv_fabric_linen_01","fetchedAt":1000}}',
+  );
+  assertEquals(loadItemCache(localStorage, 1000), cache);
+});
+
+storageTest("old, broken and odd cache entries are dropped", () => {
+  const now = 100 * DAY_MS;
+  const good = { ...LINEN, fetchedAt: now - 30 * DAY_MS + 1 };
+  // A "__proto__" key written with JSON.stringify would set the object's prototype instead, so
+  // the stored text is written by hand.
+  const goodText = JSON.stringify(good);
+  localStorage.setItem(
+    ITEM_CACHE_KEY,
+    `{"1":${goodText},` +
+      `"2":${JSON.stringify({ ...LINEN, fetchedAt: now - 30 * DAY_MS - 1 })},` +
+      `"3":${JSON.stringify({ ...good, quality: 9 })},` +
+      `"4":${JSON.stringify({ ...good, icon: "a/b" })},` +
+      `"abc":${goodText},"05":${goodText},"__proto__":${goodText}}`,
+  );
+  assertEquals(loadItemCache(localStorage, now), new Map([[1, good]]));
+});
+
+storageTest("a cache that can't be read is empty", () => {
+  localStorage.setItem(ITEM_CACHE_KEY, "{");
+  assertEquals(loadItemCache(localStorage, 0), new Map());
+  localStorage.setItem(ITEM_CACHE_KEY, "[1]");
+  assertEquals(loadItemCache(localStorage, 0), new Map());
+  assertEquals(loadItemCache(null, 0), new Map());
+});
+
+storageTest("saveItemCache says when storage is full", () => {
+  // Deno's limit is about 10,485,760 characters, key plus value.
+  localStorage.setItem("other", "x".repeat(10_485_700));
+  assertEquals(saveItemCache(localStorage, new Map([[2589, LINEN]])), {
+    ok: false,
+    reason: "full",
+  });
+  assertEquals(saveItemCache(null, new Map()), { ok: false, reason: "unavailable" });
 });
