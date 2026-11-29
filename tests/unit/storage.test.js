@@ -165,6 +165,20 @@ storageTest("old, broken and odd cache entries are dropped", () => {
   assertEquals(loadItemCache(localStorage, now), new Map([[1, good]]));
 });
 
+storageTest("a cache entry from the future is dropped", () => {
+  const now = 100 * DAY_MS;
+  localStorage.setItem(ITEM_CACHE_KEY, JSON.stringify({ 1: { ...LINEN, fetchedAt: now + 1 } }));
+  assertEquals(loadItemCache(localStorage, now), new Map());
+});
+
+storageTest("extra keys in a cache entry are dropped", () => {
+  localStorage.setItem(ITEM_CACHE_KEY, JSON.stringify({ 2589: { ...LINEN, tooltip: "<b>x</b>" } }));
+  const loaded = loadItemCache(localStorage, LINEN.fetchedAt);
+  assertEquals(loaded, new Map([[2589, LINEN]]));
+  saveItemCache(localStorage, loaded);
+  assertEquals(localStorage.getItem(ITEM_CACHE_KEY)?.includes("tooltip"), false);
+});
+
 storageTest("a cache that can't be read is empty", () => {
   localStorage.setItem(ITEM_CACHE_KEY, "{");
   assertEquals(loadItemCache(localStorage, 0), new Map());

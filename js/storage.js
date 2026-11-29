@@ -111,8 +111,11 @@ export function saveSettings(storage, settings) {
 }
 
 /**
- * Reads the item cache. Entries that aren't usable or are older than ITEM_CACHE_DAYS at `now` are
- * left out, and a cache that can't be read is empty: it is only a shortcut, so nothing is lost.
+ * Reads the item cache. Entries that aren't usable, are older than ITEM_CACHE_DAYS at `now` or are
+ * dated after `now` are left out, and a cache that can't be read is empty: it is only a shortcut,
+ * so nothing is lost. A date after `now` comes from a wrong clock or a hand edit and would never
+ * expire. Only the four known fields of an entry are kept, so nothing else in the stored text
+ * reaches the page or a later save.
  * @param {Storage | null} storage
  * @param {number} now milliseconds since 1970
  * @returns {Map<number, ItemInfo>}
@@ -131,9 +134,10 @@ export function loadItemCache(storage, now) {
   // Object.entries lists a "__proto__" key like any other, so the key check drops it.
   for (const [key, entry] of Object.entries(stored)) {
     if (!ITEM_ID_KEY.test(key) || !isItemInfo(entry)) continue;
-    if (now - entry.fetchedAt > ITEM_CACHE_DAYS * DAY_MS) continue;
+    const { name, quality, icon, fetchedAt } = entry;
+    if (fetchedAt > now || now - fetchedAt > ITEM_CACHE_DAYS * DAY_MS) continue;
     const itemId = Number(key);
-    if (Number.isSafeInteger(itemId)) cache.set(itemId, entry);
+    if (Number.isSafeInteger(itemId)) cache.set(itemId, { name, quality, icon, fetchedAt });
   }
   return cache;
 }
