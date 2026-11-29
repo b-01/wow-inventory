@@ -27,6 +27,7 @@ import {
 } from "./wowhead.js";
 import { EMPTY_SEARCH, itemPlaces, searchChips, searchItems } from "./search.js";
 import {
+  askToKeepData,
   clearItemCache,
   deleteAllData,
   loadItemCache,
@@ -242,6 +243,8 @@ function onImported(result) {
   storageFull.hidden = saved.ok || saved.reason !== "full";
   if (saved.ok) {
     notice.textContent = "";
+    // The answer changes nothing on the page, so it isn't waited for.
+    void askToKeepData(navigator.storage);
   } else {
     notice.textContent = saved.reason === "full" ? NOT_SAVED_MESSAGE : NO_STORAGE_MESSAGE;
   }

@@ -153,6 +153,25 @@ export function saveItemCache(storage, cache) {
   }
 }
 
+/**
+ * Asks the browser to keep the site's data instead of deleting it when space runs low or the site
+ * isn't visited for a while. Firefox shows a prompt for it, so it is asked only when the data
+ * isn't kept yet. A browser that says no, has no `navigator.storage` or fails gives false: the
+ * data is still saved, it may only be deleted sooner.
+ * @param {Partial<Pick<StorageManager, "persist" | "persisted">> | undefined} manager
+ *   `navigator.storage`
+ * @returns {Promise<boolean>} whether the browser keeps the data
+ */
+export async function askToKeepData(manager) {
+  try {
+    if (manager?.persisted === undefined || manager.persist === undefined) return false;
+    if (await manager.persisted()) return true;
+    return await manager.persist();
+  } catch {
+    return false;
+  }
+}
+
 /** @param {Storage | null} storage */
 export function clearItemCache(storage) {
   remove(storage, ITEM_CACHE_KEY);

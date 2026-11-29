@@ -252,3 +252,40 @@ def test_a_setting_that_cant_be_saved_keeps_the_import_message(page: Page) -> No
     expect(page.locator("#setting-guild-gold")).to_be_checked()
     expect(page.locator("#notice")).to_have_text(NOT_SAVED_TEXT)
     expect(page.locator("#storage-full")).to_be_visible()
+
+
+def test_an_import_asks_the_browser_to_keep_the_data(page: Page) -> None:
+    page.add_init_script(
+        """
+        window.persistCalls = 0;
+        const persist = navigator.storage.persist.bind(navigator.storage);
+        navigator.storage.persist = () => {
+            window.persistCalls += 1;
+            return persist();
+        };
+        """
+    )
+    page.goto("/")
+    expect(page.locator("#file-input")).to_be_attached()
+    assert page.evaluate("window.persistCalls") == 0
+
+    import_fixture(page)
+    page.wait_for_function("window.persistCalls > 0")
+    assert page.evaluate("window.persistCalls") == 1
+
+
+def test_import_works_when_the_browser_wont_keep_data(page: Page) -> None:
+    """Safari and Firefox may say no; the import must not care (spec §6.2)."""
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script(
+        """
+        navigator.storage.persisted = () => Promise.resolve(false);
+        navigator.storage.persist = () => Promise.reject(new Error("no"));
+        """
+    )
+    page.goto("/")
+    import_fixture(page)
+    expect(page.locator("#notice")).to_have_text("")
+    page.wait_for_timeout(100)
+    assert errors == []

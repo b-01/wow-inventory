@@ -3,6 +3,7 @@
 
 import { assertEquals, assertStrictEquals } from "@std/assert";
 import {
+  askToKeepData,
   clearItemCache,
   deleteAllData,
   ITEM_CACHE_KEY,
@@ -180,4 +181,56 @@ storageTest("saveItemCache says when storage is full", () => {
     reason: "full",
   });
   assertEquals(saveItemCache(null, new Map()), { ok: false, reason: "unavailable" });
+});
+
+/**
+ * A stand-in for navigator.storage that answers with the given values and records the calls.
+ * @param {boolean} persisted
+ * @param {boolean} persist
+ */
+function storageManager(persisted, persist) {
+  /** @type {string[]} */
+  const calls = [];
+  return {
+    calls,
+    persisted: () => {
+      calls.push("persisted");
+      return Promise.resolve(persisted);
+    },
+    persist: () => {
+      calls.push("persist");
+      return Promise.resolve(persist);
+    },
+  };
+}
+
+Deno.test("askToKeepData asks only when the data isn't kept yet", async () => {
+  const notKept = storageManager(false, true);
+  assertEquals(await askToKeepData(notKept), true);
+  assertEquals(notKept.calls, ["persisted", "persist"]);
+
+  const kept = storageManager(true, false);
+  assertEquals(await askToKeepData(kept), true);
+  assertEquals(kept.calls, ["persisted"]);
+});
+
+Deno.test("askToKeepData never throws", async () => {
+  assertEquals(await askToKeepData(undefined), false);
+  assertEquals(await askToKeepData({}), false);
+  assertEquals(
+    await askToKeepData({
+      persisted: () => Promise.resolve(false),
+      persist: () => Promise.reject(new Error("no")),
+    }),
+    false,
+  );
+  assertEquals(
+    await askToKeepData({
+      persisted: () => {
+        throw new Error("no");
+      },
+      persist: () => Promise.resolve(true),
+    }),
+    false,
+  );
 });
