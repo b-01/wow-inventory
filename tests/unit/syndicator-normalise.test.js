@@ -239,3 +239,24 @@ Deno.test("copies meta and version", () => {
   assertEquals(snapshot.sourceFileModified, "2026-11-28T22:00:00.000Z");
   assertEquals(snapshot.syndicatorVersion, 2);
 });
+
+Deno.test("money that isn't a whole, non-negative number of copper becomes 0", () => {
+  const { snapshot } = run(
+    `{ Characters = { ["A-R"] = { money = -5 }, ["B-R"] = { money = 12.5 },
+    ["C-R"] = { money = 1e309 }, ["D-R"] = { money = 9007199254740993 } },
+    Guilds = { ["G-R"] = { money = -1 } } }`,
+  );
+  assertEquals(snapshot.characters.map((c) => c.money), [0, 0, 0, 0]);
+  assertEquals(snapshot.guilds[0].money, 0);
+});
+
+Deno.test("a guild tab icon that isn't a whole number is left out", () => {
+  const { guilds } = run(`{ Characters = { ["A-Realm"] = {} }, Guilds = { ["G-Realm"] = {
+    bank = { { iconTexture = 1.5, slots = {} } } } } }`).snapshot;
+  assertEquals(guilds[0].tabs, [{ index: 1, slots: [] }]);
+});
+
+Deno.test("a Syndicator version that is a number but not whole is left out", () => {
+  const { snapshot } = run('{ Version = 2.5, Characters = { ["X-Realm"] = {} } }');
+  assertEquals(Object.hasOwn(snapshot, "syndicatorVersion"), false);
+});

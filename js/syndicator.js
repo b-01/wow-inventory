@@ -131,19 +131,19 @@ export function toItem(record) {
   if (!isTable(record)) return null;
   const link = typeof record.itemLink === "string" ? record.itemLink : undefined;
   const fromLink = link === undefined ? {} : parseItemLink(link);
-  const itemId = typeof record.itemID === "number" ? record.itemID : fromLink.itemId;
-  if (itemId === undefined) return null;
+  const itemId = isWholeNumber(record.itemID) ? record.itemID : fromLink.itemId;
+  if (!isWholeNumber(itemId)) return null;
 
   /** @type {Item} */
   const item = {
     itemId,
-    count: typeof record.itemCount === "number" ? record.itemCount : 1,
+    count: isWholeNumber(record.itemCount) && record.itemCount >= 1 ? record.itemCount : 1,
     name: fromLink.name ?? `Item #${itemId}`,
   };
-  const quality = typeof record.quality === "number" ? record.quality : fromLink.quality;
+  const quality = isWholeNumber(record.quality) ? record.quality : fromLink.quality;
   if (quality !== undefined) item.quality = quality;
   if (link !== undefined) item.link = link;
-  if (typeof record.iconTexture === "number") item.iconFileId = record.iconTexture;
+  if (isWholeNumber(record.iconTexture)) item.iconFileId = record.iconTexture;
   if (typeof record.isBound === "boolean") item.bound = record.isBound;
   if (typeof record.expirationTime === "number") {
     // expirationTime is in Unix seconds. A value too large for a date is left out.
@@ -181,7 +181,7 @@ export function normalise(globals, meta) {
   if (meta.sourceFileModified !== undefined) {
     snapshot.sourceFileModified = meta.sourceFileModified;
   }
-  if (typeof data.Version === "number" || typeof data.Version === "string") {
+  if (isWholeNumber(data.Version) || typeof data.Version === "string") {
     snapshot.syndicatorVersion = data.Version;
   }
 
@@ -311,7 +311,7 @@ function toGuildTabs(value) {
     /** @type {GuildTab} */
     const guildTab = { index: i + 1, slots: luaList(tab.slots).map(toItem) };
     if (typeof tab.name === "string") guildTab.name = tab.name;
-    if (typeof tab.iconTexture === "number") guildTab.iconFileId = tab.iconTexture;
+    if (isWholeNumber(tab.iconTexture)) guildTab.iconFileId = tab.iconTexture;
     tabs.push(guildTab);
   });
   return tabs;
@@ -358,11 +358,21 @@ function stringOr(value, fallback) {
 }
 
 /**
+ * A snapshot only holds whole numbers that JSON keeps exactly, so that export → import gives the
+ * same snapshot. `Infinity`, for example, would come back as `null`.
+ * @param {unknown} value
+ * @returns {value is number}
+ */
+function isWholeNumber(value) {
+  return Number.isSafeInteger(value);
+}
+
+/**
  * @param {LuaValue | undefined} value
- * @returns {number} copper, 0 when the value isn't a usable number
+ * @returns {number} copper, 0 when the value isn't a whole, non-negative number
  */
 function moneyOf(value) {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return isWholeNumber(value) && value >= 0 ? value : 0;
 }
 
 /**

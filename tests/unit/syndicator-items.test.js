@@ -79,3 +79,28 @@ Deno.test("toItem leaves out an expirationTime that is not a real date", () =>
     count: 1,
     name: "Item #1",
   }));
+
+Deno.test("toItem uses count 1 when itemCount isn't a positive whole number", () => {
+  for (const itemCount of [0, -3, 2.5, Infinity]) {
+    assertEquals(toItem({ itemID: 1, itemCount })?.count, 1, `itemCount ${itemCount}`);
+  }
+});
+
+Deno.test("toItem ignores an itemID that isn't a whole number", () => {
+  assertEquals(
+    toItem({ itemID: 2.5, itemLink: "|cnIQ1:|Hitem:2589::|h[Linen Cloth]|h|r" })?.itemId,
+    2589,
+  );
+  assertEquals(toItem({ itemID: 2.5 }), null);
+});
+
+Deno.test("toItem leaves out quality and icon that aren't whole numbers", () => {
+  const item = toItem({
+    itemID: 1,
+    quality: 1.5,
+    iconTexture: Infinity,
+    itemLink: "|cnIQ3:|Hitem:1::|h[X]|h|r",
+  });
+  assertEquals(item?.quality, 3);
+  assertEquals(item !== null && Object.hasOwn(item, "iconFileId"), false);
+});
