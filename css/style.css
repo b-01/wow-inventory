@@ -59,7 +59,7 @@ a {
 }
 
 /* The bar at the top spans the whole window; its content lines up with the page below. Title,
-   nav and Export wrap onto more lines on narrow screens. */
+   nav, the search box and Export wrap onto more lines on narrow screens. */
 header {
   position: sticky;
   top: 0;
@@ -97,6 +97,18 @@ nav a[aria-current="page"],
 #sort a[aria-current="true"] {
   text-decoration: underline;
   text-underline-offset: 0.3em;
+}
+
+/* The search box grows into the space between the nav and Export, up to 16rem. */
+#search-form {
+  flex: 1 1 12rem;
+  max-width: 16rem;
+}
+
+#search-box {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.25rem 0.5rem;
 }
 
 #info,
@@ -482,6 +494,83 @@ textarea {
   border-color: var(--q7);
 }
 
+/* Search (spec §6.9): chips in wrapping rows, then the results. */
+#search-filters .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0.5rem 0;
+}
+
+.chip {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* A pressed chip or sort button has the gold border and a lighter background, so it stands out
+   by brightness too, not only by colour. Quality chips keep their quality's text colour. */
+.chip[aria-pressed="true"],
+#search-sort button[aria-pressed="true"] {
+  background: #2c2c35;
+  border-color: var(--accent);
+}
+
+#search-sort {
+  margin: 0.5rem 0;
+}
+
+#results {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One row: an open/closed arrow, the tile, the name (it wraps) and the total at the right. They
+   line up on the first line of text, so a long name never pushes the total down. A summary
+   that is a flex box loses the browser's own arrow, so it gets one of its own. */
+.result summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.result summary::before {
+  flex: none;
+  width: 1rem;
+  color: var(--text-dim);
+  content: "▸";
+  content: "▸" / "";
+}
+
+.result details[open] > summary::before {
+  content: "▾";
+  content: "▾" / "";
+}
+
+.result .slot {
+  flex: none;
+}
+
+.result .item-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-total {
+  flex: none;
+  color: var(--text-dim);
+}
+
+/* The breakdown starts under the name: past the arrow, the tile and both gaps. */
+.result .places {
+  margin: 0 0 0.5rem;
+  padding-left: calc(1rem + var(--slot) + 1rem);
+  list-style: none;
+}
+
 #mail {
   margin: 1rem 0 0;
   padding: 0;
@@ -633,5 +722,10 @@ textarea {
 
   main > section {
     padding: 0 0.75rem 0.75rem;
+  }
+
+  #search-form {
+    flex-basis: 100%;
+    max-width: none;
   }
 }

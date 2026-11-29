@@ -157,3 +157,62 @@ def test_empty_slot_names_fit_their_tiles_on_a_phone(page: Page) -> None:
             .map((tile) => tile.textContent)"""
     )
     assert too_wide == []
+
+
+def test_search_fits_a_phone(page: Page) -> None:
+    page.set_viewport_size({"width": PHONE_WIDTH, "height": 740})
+    page.goto("/")
+    import_fixture(page)
+    expect(page.locator("#overview")).to_be_visible()
+    page.locator("#search-box").press_sequentially("leather")
+    expect(page.locator(".result")).to_have_count(7)
+    page.locator(".result summary").first.click()
+    expect(page.locator(".result .places li").first).to_be_visible()
+    assert page_width(page) <= PHONE_WIDTH
+
+    # The box takes a row of its own, from gutter to gutter.
+    box = page.locator("#search-box").bounding_box()
+    assert box is not None
+    assert box["x"] >= 0
+    assert box["x"] + box["width"] <= PHONE_WIDTH
+    assert box["width"] >= PHONE_WIDTH - 32
+
+    # Each result is one row: tile, then the name, then the total at the right edge.
+    for summary in page.locator(".result summary").all():
+        row = summary.bounding_box()
+        tile = summary.locator(".slot").bounding_box()
+        name = summary.locator(".item-name").bounding_box()
+        total = summary.locator(".result-total").bounding_box()
+        assert row is not None and tile is not None and name is not None and total is not None
+        label = summary.text_content()
+        assert tile["x"] + tile["width"] <= name["x"], label
+        assert name["x"] + name["width"] <= total["x"], label
+        assert abs(total["y"] - name["y"]) <= 12, label
+        assert abs(total["x"] + total["width"] - (row["x"] + row["width"])) <= 1, label
+
+    # The breakdown starts under the name.
+    first = page.locator(".result").first
+    name = first.locator(".item-name").bounding_box()
+    place = first.locator(".places li").first.bounding_box()
+    assert name is not None and place is not None
+    assert abs(place["x"] - name["x"]) <= 2
+    assert css(page, "#results", "list-style-type") == "none"
+
+
+def test_a_pressed_chip_stands_out_without_colour(page: Page) -> None:
+    """Pressed with the keyboard, so the mouse's hover border can't make the chips look alike."""
+    page.goto("/")
+    import_fixture(page)
+    expect(page.locator("#overview")).to_be_visible()
+    page.locator("#search-box").press_sequentially("leather")
+    page.locator('#search-filters [data-kind="mail"]').focus()
+    page.keyboard.press("Enter")
+    expect(page.locator('#search-filters [data-kind="mail"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    pressed = '#search-filters [data-kind="mail"]'
+    other = '#search-filters [data-kind="bags"]'
+    assert css(page, pressed, "border-top-color") == "rgb(212, 175, 55)"
+    assert css(page, other, "border-top-color") != "rgb(212, 175, 55)"
+    assert css(page, pressed, "background-color") != css(page, other, "background-color")
+    assert css(page, '#search-filters [data-quality="3"]', "color") == "rgb(0, 112, 221)"
