@@ -3,10 +3,15 @@
 import re
 
 from conftest import TAGGED, import_fixture, paste_and_import
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 LINEN = ["Heavy Linen Gloves", "Linen Cloth", "Red Linen Bag"]
 HINT = "Search all characters, e.g. 'linen'"
+LEATHER_RARE = ["Defender's Leather Helm", "Toughened Leather Gloves", "Warden's Leather Belt"]
+GUILD_LINEN = """SYNDICATOR_DATA = { Characters = { ["A-R"] = {} }, Guilds = { ["G-R"] = {
+  details = { guild = "G" }, bank = { { name = "Mats", slots = {
+  { itemID = 2589, itemCount = 20, itemLink = "|cnIQ1:|Hitem:2589::::::::|h[Linen Cloth]|h|r" }
+} } } } } }"""
 
 
 def search(page: Page, text: str) -> None:
@@ -16,6 +21,15 @@ def search(page: Page, text: str) -> None:
 
 def result_names(page: Page) -> list[str]:
     return page.locator(".result .item-name").all_text_contents()
+
+
+def chip(page: Page, row: str, name: str) -> Locator:
+    """A chip in the "Places" or "Quality" row."""
+    return page.get_by_role("group", name=row).get_by_role("button", name=name, exact=True)
+
+
+def chips(page: Page, row: str) -> Locator:
+    return page.get_by_role("group", name=row).get_by_role("button")
 
 
 def start_with_fixture(page: Page) -> None:
@@ -138,3 +152,117 @@ def test_no_data_hides_the_search_box(page: Page) -> None:
 
     page.goto("/#/search?q=x")
     expect(page.locator("#import")).to_be_visible()
+
+
+def test_place_chips_filter_the_results(page: Page) -> None:
+    start_with_fixture(page)
+    search(page, "linen")
+    expect(chips(page, "Places")).to_have_text(["Bags", "Bank", "Equipped", "Mail"])
+    for index in range(4):
+        expect(chips(page, "Places").nth(index)).to_have_attribute("aria-pressed", "false")
+
+    chip(page, "Places", "Bank").click()
+    expect(page.locator(".result .item-name")).to_have_text(["Red Linen Bag"])
+    expect(chip(page, "Places", "Bank")).to_have_attribute("aria-pressed", "true")
+    expect(page).to_have_url(re.compile(r"in=bank"))
+
+    chip(page, "Places", "Equipped").click()
+    expect(page.locator(".result .item-name")).to_have_text(["Heavy Linen Gloves", "Red Linen Bag"])
+
+    chip(page, "Places", "Bank").click()
+    expect(page.locator(".result .item-name")).to_have_text(["Heavy Linen Gloves"])
+
+
+def test_filters_change_the_totals(page: Page) -> None:
+    start_with_fixture(page)
+    search(page, "leather")
+    chip(page, "Places", "Mail").click()
+    expect(page.locator(".result .item-name")).to_have_text(["Heavy Leather"])
+    expect(page.locator(".result-total")).to_have_text(["×8"])
+    page.locator(".result summary").click()
+    expect(page.locator(".result .places li")).to_have_text(["Alpha Test · Mail: 8"])
+
+
+def test_quality_chips_filter_the_results(page: Page) -> None:
+    start_with_fixture(page)
+    search(page, "leather")
+    expect(chips(page, "Quality")).to_have_text(["Poor", "Common", "Uncommon", "Rare"])
+
+    chip(page, "Quality", "Rare").click()
+    expect(page.locator(".result .item-name")).to_have_text(LEATHER_RARE)
+
+    chip(page, "Quality", "Poor").click()
+    expect(page.locator(".result .item-name")).to_have_text(
+        [
+            "Defender's Leather Helm",
+            "Ragged Leather Gloves",
+            "Toughened Leather Gloves",
+            "Warden's Leather Belt",
+        ]
+    )
+
+
+def test_sort_by_total(page: Page) -> None:
+    start_with_fixture(page)
+    search(page, "leather")
+    page.get_by_role("button", name="Total", exact=True).click()
+    expect(page.locator(".result .item-name")).to_have_text(
+        [
+            "Heavy Leather",
+            "Thick Leather",
+            "Pristine Leather",
+            "Defender's Leather Helm",
+            "Ragged Leather Gloves",
+            "Toughened Leather Gloves",
+            "Warden's Leather Belt",
+        ]
+    )
+    expect(page.get_by_role("button", name="Total", exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.get_by_role("button", name="Name", exact=True)).to_have_attribute(
+        "aria-pressed", "false"
+    )
+
+
+def test_chips_keep_the_focus_and_add_no_history(page: Page) -> None:
+    start_with_fixture(page)
+    search(page, "linen")
+    chip(page, "Places", "Bank").focus()
+    page.keyboard.press("Enter")
+    expect(chip(page, "Places", "Bank")).to_have_attribute("aria-pressed", "true")
+    expect(chip(page, "Places", "Bank")).to_be_focused()
+
+    page.get_by_role("button", name="Total", exact=True).focus()
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("button", name="Total", exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.get_by_role("button", name="Total", exact=True)).to_be_focused()
+
+    page.go_back()
+    expect(page.locator("#overview")).to_be_visible()
+
+
+def test_a_pressed_chip_always_shows(page: Page) -> None:
+    start_with_fixture(page)
+    page.goto("/#/settings")
+    expect(page.locator("#settings")).to_be_visible()
+    page.goto("/#/search?q=linen&in=guild")
+    guild = chip(page, "Places", "Guild bank")
+    expect(guild).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#search-status")).to_have_text('Nothing found for "linen".')
+
+    guild.click()
+    expect(page.locator(".result")).to_have_count(3)
+    expect(chip(page, "Places", "Guild bank")).to_have_count(0)
+
+
+def test_guild_bank_items_are_found(page: Page) -> None:
+    page.goto("/")
+    paste_and_import(page, GUILD_LINEN)
+    expect(page.locator("#overview")).to_be_visible()
+    search(page, "linen")
+    page.locator(".result summary").click()
+    expect(page.locator(".result .places li")).to_have_text(["G · Guild bank: Mats: 20"])
+    expect(chip(page, "Places", "Guild bank")).to_be_visible()
