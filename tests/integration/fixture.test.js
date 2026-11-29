@@ -9,7 +9,7 @@ import { summarise, validateSnapshot } from "../../js/snapshot.js";
 import { importText } from "../../js/import-export.js";
 import { overviewModel } from "../../js/views/overview.js";
 import { DEFAULT_SETTINGS } from "../../js/settings.js";
-import { itemPlaces } from "../../js/search.js";
+import { EMPTY_SEARCH, itemPlaces, searchChips, searchItems } from "../../js/search.js";
 import { paperDollModel } from "../../js/views/paperdoll.js";
 
 /** @typedef {import("../../js/types.js").Character} Character */
@@ -191,10 +191,43 @@ Deno.test("fixture: where Heavy Leather is", () => {
   assertEquals(itemPlaces(snapshot, DEFAULT_SETTINGS, 4234), {
     total: 55,
     places: [
-      { owner: "Alpha Test", place: "Mail", count: 8 },
-      { owner: "Bravo Test", place: "Bags", count: 47 },
+      { owner: "Alpha Test", kind: "mail", place: "Mail", count: 8 },
+      { owner: "Bravo Test", kind: "bags", place: "Bags", count: 47 },
     ],
   });
+});
+
+Deno.test("fixture: searching linen", () => {
+  const results = searchItems(snapshot, DEFAULT_SETTINGS, { ...EMPTY_SEARCH, query: "linen" });
+  assertEquals(results.map((result) => [result.item.name, result.total]), [
+    ["Heavy Linen Gloves", 1],
+    ["Linen Cloth", 51],
+    ["Red Linen Bag", 2],
+  ]);
+  assertEquals(results[1].places, [
+    { owner: "Bravo Test", kind: "bags", place: "Bags", count: 37 },
+    { owner: "Delta Test", kind: "bags", place: "Bags", count: 14 },
+  ]);
+});
+
+Deno.test("fixture: search chips", () => {
+  assertEquals(searchChips(snapshot, DEFAULT_SETTINGS), {
+    kinds: ["bags", "bank", "equipped", "mail"],
+    qualities: [0, 1, 2, 3],
+  });
+});
+
+Deno.test("fixture: searching a big account stays quick", () => {
+  const characters = Array.from(
+    { length: 120 },
+    (_, copy) => snapshot.characters.map((c) => ({ ...c, id: `${c.id}-${copy}` })),
+  ).flat();
+  const big = { ...snapshot, characters };
+  const start = performance.now();
+  const results = searchItems(big, DEFAULT_SETTINGS, { ...EMPTY_SEARCH, query: "e" });
+  const elapsed = performance.now() - start;
+  assert(results.length > 0);
+  assert(elapsed < 150, `took ${Math.round(elapsed)} ms`);
 });
 
 Deno.test("fixture: every crafter ID is the fake one", () => {
