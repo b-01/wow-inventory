@@ -422,6 +422,12 @@ textarea {
   text-decoration: none;
 }
 
+/* iPhone Safari shows a preview of the Wowhead page on a long press on a link. A tile opens the
+   item sheet instead. */
+a.slot {
+  -webkit-touch-callout: none;
+}
+
 /* Like a button's hover. :where() keeps it weaker than the quality borders, as for buttons. */
 :where(a.slot):hover {
   border-color: var(--accent);

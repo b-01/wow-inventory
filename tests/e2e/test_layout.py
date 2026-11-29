@@ -1,5 +1,7 @@
 """The look: the dark theme, and pages that fit a phone screen."""
 
+import re
+
 from conftest import import_fixture, open_alpha, paste_and_import, serve_wowhead
 from playwright.sync_api import FloatRect, Page, expect
 
@@ -256,6 +258,21 @@ def test_results_hide_safaris_own_arrow(page: Page) -> None:
             && rule.style.display === "none")"""
     )
     assert found
+
+
+def test_tiles_have_no_long_press_preview(page: Page) -> None:
+    """Tiles are links, and a long press on a link in iPhone Safari shows a preview of the
+    Wowhead page. Chromium drops -webkit-touch-callout from the style sheet it keeps, and
+    Playwright's WebKit can't run on this machine, so the CSS file's text is checked."""
+    page.goto("/")
+    css: str = page.evaluate("fetch('css/style.css').then(answer => answer.text())")
+    without_comments = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    rules = re.findall(r"([^{}]+)\{([^}]*)\}", without_comments)
+    assert any(
+        "a.slot" in [part.strip() for part in selectors.split(",")]
+        and re.search(r"-webkit-touch-callout:\s*none\s*;", body)
+        for selectors, body in rules
+    )
 
 
 def test_the_phone_header_takes_three_rows(page: Page) -> None:
