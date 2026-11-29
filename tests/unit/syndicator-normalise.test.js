@@ -1,4 +1,4 @@
-import { assertEquals, assertStrictEquals, assertThrows } from "@std/assert";
+import { assert, assertEquals, assertStrictEquals, assertThrows } from "@std/assert";
 import { parseLua } from "../../js/lua-parser.js";
 import {
   ImportError,
@@ -209,6 +209,14 @@ Deno.test("reports unknown keys", () => {
     characters: { "X-Realm": ["newThing"] },
     guilds: { "G-Realm": ["extra"] },
   });
+});
+
+Deno.test("a character keyed __proto__ stays an ordinary key in unknownKeys", () => {
+  const { snapshot, unknownKeys } = run('{ Characters = { ["__proto__"] = { newThing = 1 } } }');
+  assertEquals(snapshot.characters[0].id, "__proto__");
+  assert(Object.hasOwn(unknownKeys.characters, "__proto__"));
+  assertStrictEquals(Object.getPrototypeOf(unknownKeys.characters), Object.prototype);
+  assertEquals(unknownKeys.characters["__proto__"], ["newThing"]);
 });
 
 Deno.test("reports no unknown keys when all keys are known", () => {

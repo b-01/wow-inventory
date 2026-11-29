@@ -68,7 +68,8 @@ Read before writing code (both local only, not in git):
 - `deno fmt`: fix formatting.
 - `deno task check`: format check, lint, type check and all tests. Must pass before every
   commit.
-- `deno task test`: tests only.
+- `deno task test`: tests only. It runs with `--unstable-unsafe-proto` so that `obj["__proto__"]`
+  behaves as it does in a browser. Without it, the `__proto__` tests can't fail.
 - `deno task fixture`: rebuild `tests/fixtures/sample-anon.lua` from `.local/Syndicator.lua`.
   Before committing it, check that no real name, guild, realm or crafter ID is left in it.
 

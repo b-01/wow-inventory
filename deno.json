@@ -1,6 +1,6 @@
 {
   "tasks": {
-    "test": "deno test --allow-read=tests/fixtures",
+    "test": "deno test --allow-read=tests/fixtures --unstable-unsafe-proto",
     "check": "deno fmt --check && deno lint && deno check js tests tools && deno task test",
     "fixture": "deno run --allow-read=.local --allow-write=tests/fixtures tools/anonymise-fixture.js"
   },
