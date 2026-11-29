@@ -32,7 +32,8 @@
 │   ├── wowhead.js       Wowhead addresses; the only place that knows them
 │   └── views/
 │       ├── overview.js  what the Overview shows, and drawing it
-│       ├── character.js a character's bags, bank and mail, and drawing them
+│       ├── character.js a character's bags, bank, equipped items and mail, and drawing them
+│       ├── paperdoll.js the Equipped tab: which item goes in which of the 19 slots, and the doll
 │       ├── slots.js     slot tiles and slot grids
 │       └── item-sheet.js  the dialog that shows where an item is
 ├── tests/
@@ -52,8 +53,8 @@
     └── handoffs/        local only: notes for the next session
 ```
 
-Later phases add the Equipped tab, the guild bank page (`views/guild.js`) and the search page in
-`js/views/`, and Wowhead icons and tooltips in `wowhead.js` (spec §9.2).
+Later phases add the guild bank page (`views/guild.js`) and the search page in `js/views/`, and
+Wowhead icons and tooltips in `wowhead.js` (spec §9.2).
 The Wowhead check page lives only on branch `poc/wowhead-check`, and Phase 8 deletes it.
 
 ## What this is

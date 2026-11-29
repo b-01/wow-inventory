@@ -261,39 +261,48 @@ textarea {
 }
 
 /* Class colours (spec §7). An unknown class keeps the normal text colour. */
-.name[data-class="DRUID"] {
+.name[data-class="DRUID"],
+.doll-name[data-class="DRUID"] {
   color: #ff7c0a;
 }
 
-.name[data-class="HUNTER"] {
+.name[data-class="HUNTER"],
+.doll-name[data-class="HUNTER"] {
   color: #aad372;
 }
 
-.name[data-class="MAGE"] {
+.name[data-class="MAGE"],
+.doll-name[data-class="MAGE"] {
   color: #3fc7eb;
 }
 
-.name[data-class="PALADIN"] {
+.name[data-class="PALADIN"],
+.doll-name[data-class="PALADIN"] {
   color: #f48cba;
 }
 
-.name[data-class="PRIEST"] {
+.name[data-class="PRIEST"],
+.doll-name[data-class="PRIEST"] {
   color: #ffffff;
 }
 
-.name[data-class="ROGUE"] {
+.name[data-class="ROGUE"],
+.doll-name[data-class="ROGUE"] {
   color: #fff468;
 }
 
-.name[data-class="SHAMAN"] {
+.name[data-class="SHAMAN"],
+.doll-name[data-class="SHAMAN"] {
   color: #0070dd;
 }
 
-.name[data-class="WARLOCK"] {
+.name[data-class="WARLOCK"],
+.doll-name[data-class="WARLOCK"] {
   color: #8788ee;
 }
 
-.name[data-class="WARRIOR"] {
+.name[data-class="WARRIOR"],
+.doll-name[data-class="WARRIOR"] {
   color: #c69b6d;
 }
 
@@ -398,7 +407,8 @@ textarea {
   line-height: 1;
 }
 
-.slot.empty {
+.slot.empty,
+.slot.placeholder {
   background: #121216;
   border-color: transparent;
   box-shadow: inset 0 0 6px rgb(0 0 0 / 0.8);
@@ -490,6 +500,80 @@ textarea {
 
 .time-left {
   color: var(--text-dim);
+}
+
+/* Paper doll (spec §6.6): a column of slots on each side with the character between them, and
+   the weapons in a row below. On a phone it keeps this shape; only --slot gets smaller. */
+#paper-doll {
+  display: grid;
+  grid-template-areas:
+    "left centre right"
+    "bottom bottom bottom";
+  grid-template-columns: var(--slot) minmax(0, 1fr) var(--slot);
+  gap: 4px;
+  max-width: 28rem;
+  margin-top: 1rem;
+}
+
+.doll-left,
+.doll-right,
+.doll-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doll-left {
+  grid-area: left;
+}
+
+.doll-right {
+  grid-area: right;
+}
+
+.doll-bottom {
+  grid-area: bottom;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.doll-centre {
+  grid-area: centre;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 0.5rem;
+  text-align: center;
+}
+
+.doll-centre p {
+  margin: 0.125rem 0;
+}
+
+.doll-name {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.doll-race,
+.doll-class,
+.doll-guild {
+  color: var(--text-dim);
+}
+
+/* An empty slot's name. It wraps only between words, so "Main Hand" takes two lines. The border
+   is see-through anyway, so dropping it gives the name the whole tile: "Shoulder" needs 35.6 px of
+   a 36 px phone tile in DejaVu Sans, the widest common system font. */
+.slot.placeholder {
+  border: 0;
+  color: var(--text-dim);
+  font-size: 0.5rem;
+  font-weight: normal;
+  text-align: center;
+  overflow-wrap: normal;
 }
 
 /* Item sheet */
