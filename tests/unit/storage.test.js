@@ -6,11 +6,15 @@ import {
   clearItemCache,
   deleteAllData,
   ITEM_CACHE_KEY,
+  loadSettings,
   loadSnapshot,
   openStorage,
+  saveSettings,
   saveSnapshot,
+  SETTINGS_KEY,
   SNAPSHOT_KEY,
 } from "../../js/storage.js";
+import { DEFAULT_SETTINGS } from "../../js/settings.js";
 
 /** @typedef {import("../../js/types.js").Snapshot} Snapshot */
 
@@ -89,4 +93,23 @@ storageTest("deleteAllData removes the snapshot and the item cache but keeps set
 
 storageTest("openStorage returns the localStorage", () => {
   assertStrictEquals(openStorage(), localStorage);
+});
+
+storageTest("settings are saved and loaded", () => {
+  const settings = { includeGuildGold: true, showHidden: true };
+  assertEquals(saveSettings(localStorage, settings), { ok: true });
+  assertEquals(loadSettings(localStorage), settings);
+});
+
+storageTest("loading settings that are missing or broken gives the defaults", () => {
+  assertEquals(loadSettings(localStorage), DEFAULT_SETTINGS);
+  localStorage.setItem(SETTINGS_KEY, "not json");
+  assertEquals(loadSettings(localStorage), DEFAULT_SETTINGS);
+  localStorage.setItem(SETTINGS_KEY, '{"showHidden":"yes"}');
+  assertEquals(loadSettings(localStorage), DEFAULT_SETTINGS);
+});
+
+storageTest("settings without storage", () => {
+  assertEquals(loadSettings(null), DEFAULT_SETTINGS);
+  assertEquals(saveSettings(null, DEFAULT_SETTINGS), { ok: false, reason: "unavailable" });
 });
