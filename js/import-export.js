@@ -68,6 +68,23 @@ export function exportFileName(date) {
 }
 
 /**
+ * Downloads the snapshot as a minified .json file (spec §6.3).
+ * @param {Snapshot} snapshot
+ * @param {Date} now gives the file its name
+ */
+export function downloadSnapshot(snapshot, now) {
+  const blob = new Blob([JSON.stringify(snapshot)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = exportFileName(now);
+  link.click();
+  // Some browsers, Safari among them, still read the URL after click() returns, so it is freed
+  // a while later instead of right away.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
  * Connects the import screen: the file picker, a file dropped anywhere on the page, the paste box,
  * the debug panel (with `?debug=1` in the URL) and the button that copies the file path.
  * @param {{ onImported: (result: ImportResult) => void }} handlers onImported runs after every
