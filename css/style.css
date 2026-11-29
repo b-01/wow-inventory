@@ -426,6 +426,16 @@ textarea {
   box-shadow: inset 0 0 6px rgb(0 0 0 / 0.8);
 }
 
+/* Wowhead's icon fills the tile inside its quality border and covers the initials. The stack
+   count comes later in the tile, so it stays on top. */
+.slot .icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+}
+
 .slot .count {
   position: absolute;
   right: 2px;

@@ -1,21 +1,29 @@
 """Shared setup for the end-to-end tests.
 
 Serves the repo on localhost for the whole test run, and fixes the browser's language and time
-zone so dates look the same on every machine.
+zone so dates look the same on every machine. Wowhead is blocked in every test not marked `live`
+(spec §11's "network blocked" case); `serve_wowhead` replays real answers saved from Wowhead.
 """
 
 import functools
 import http.server
+import re
+import struct
 import threading
+import zlib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import BrowserContext, Page, Route, expect
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests/fixtures/sample-anon.lua"
+WOWHEAD_ANSWERS = REPO_ROOT / "tests/fixtures/wowhead"
+WOWHEAD_HOSTS = re.compile(r"^https?://([^/]*\.)?(wowhead\.com|zamimg\.com)(:\d+)?/")
+ITEM_DATA = re.compile(r"^https://nether\.wowhead\.com/tooltip/item/(\d+)\?dataEnv=16&locale=0$")
+ICONS = re.compile(r"^https://wow\.zamimg\.com/images/wow/icons/(small|medium|large)/[\w-]+\.jpg$")
 FIXTURE_SUMMARY = "4 characters · 1 guild · 210 item stacks · 103g 40s 32c"
 # Text from the file that looks like HTML: the guild, race and class, an item name in the bags,
 # the head slot and the mail, and a bank tab name.
@@ -84,3 +92,62 @@ def base_url() -> Iterator[str]:
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args: dict[str, Any]) -> dict[str, Any]:
     return {**browser_context_args, "locale": "en-US", "timezone_id": "UTC"}
+
+
+def block_wowhead(context: BrowserContext) -> None:
+    """Every request to Wowhead's hosts fails, as if the network were blocked."""
+    context.route(WOWHEAD_HOSTS, lambda route: route.abort())
+
+
+@pytest.fixture(autouse=True)
+def no_wowhead(request: pytest.FixtureRequest, context: BrowserContext) -> None:
+    if request.node.get_closest_marker("live") is None:
+        block_wowhead(context)
+
+
+def blank_icon() -> bytes:
+    """A 2 × 2 grey PNG, made here so that no image from Wowhead goes into the repo (spec §6.10)."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    header = struct.pack(">IIBBBBB", 2, 2, 8, 0, 0, 0, 0)
+    pixels = zlib.compress(b"\x00\x80\x80" * 2)
+    return (
+        b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+    )
+
+
+def serve_wowhead(page: Page) -> list[int]:
+    """Answers item data with the answers saved in tests/fixtures/wowhead/ (a 404 for any other
+    item) and icons with a test image. The tooltip script stays blocked. Page routes are tried
+    before the context's, so these win over the block.
+
+    Returns the item IDs asked for, in order; the list grows while the test runs.
+    """
+    asked: list[int] = []
+    cors = {"access-control-allow-origin": "*"}
+
+    def item_data(route: Route) -> None:
+        match = ITEM_DATA.match(route.request.url)
+        assert match is not None
+        item_id = int(match.group(1))
+        asked.append(item_id)
+        answer = WOWHEAD_ANSWERS / f"{item_id}.json"
+        if answer.exists():
+            route.fulfill(
+                status=200, headers=cors, content_type="application/json", body=answer.read_text()
+            )
+        else:
+            route.fulfill(
+                status=404,
+                headers=cors,
+                content_type="application/json",
+                body=(WOWHEAD_ANSWERS / "unknown.json").read_text(),
+            )
+
+    image = blank_icon()
+    page.route(ITEM_DATA, item_data)
+    page.route(ICONS, lambda route: route.fulfill(status=200, content_type="image/png", body=image))
+    return asked

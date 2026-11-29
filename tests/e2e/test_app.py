@@ -58,6 +58,7 @@ def test_settings_are_saved(page: Page) -> None:
         "includeGuildGold": False,
         "showHidden": True,
         "bagView": "separate",
+        "wowhead": True,
     }
 
     page.reload()

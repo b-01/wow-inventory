@@ -25,8 +25,10 @@ export function openItemSheet(item, where) {
   // Focus can be put on the name, but Tab skips it.
   name.tabIndex = -1;
   if (item.quality !== undefined) name.dataset.quality = String(item.quality);
+  const tile = itemTile(item);
+  tile.dataset.iconSize = "large";
   /** @type {HTMLElement[]} */
-  const children = [itemTile(item), name];
+  const children = [tile, name];
   const quality = qualityName(item.quality);
   if (quality !== "") children.push(withClass(element("p", quality), "quality"));
 

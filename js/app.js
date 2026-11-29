@@ -1,7 +1,8 @@
 // Starts the site: loads the saved snapshot and settings, fills the header, shows the page the
 // address asks for and connects the import screen, export, the settings and "Delete all data".
 // The snapshot being shown lives in `current` and the settings in `settings`, and nowhere else;
-// the header, the pages and the checkboxes are always drawn from them.
+// the header, the pages and the checkboxes are always drawn from them. Wowhead's item data lives
+// in `itemCache`, which the loader fills and the tiles' icons are drawn from.
 
 import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
@@ -17,13 +18,17 @@ import {
   setupItemSheet,
 } from "./views/item-sheet.js";
 import { clearSearch, renderSearch } from "./views/search-view.js";
+import { showIcons } from "./views/slots.js";
+import { createItemInfoLoader } from "./wowhead.js";
 import { EMPTY_SEARCH, itemPlaces, searchChips, searchItems } from "./search.js";
 import {
   clearItemCache,
   deleteAllData,
+  loadItemCache,
   loadSettings,
   loadSnapshot,
   openStorage,
+  saveItemCache,
   saveSettings,
   saveSnapshot,
 } from "./storage.js";
@@ -61,6 +66,38 @@ const searchBox = byId("search-box", HTMLInputElement);
 /** @type {Snapshot | null} */
 let current = null;
 let settings = loadSettings(storage);
+
+/** Wowhead's name, quality and icon of each item, kept for 30 days (spec §6.2). */
+const itemCache = loadItemCache(storage, Date.now());
+const itemInfo = createItemInfoLoader({
+  cache: itemCache,
+  // Requests still waiting when the setting is turned off fail instead of going out (spec §6.11).
+  fetch: (url) => settings.wowhead ? fetch(url) : Promise.reject(new Error("Wowhead is off")),
+  now: () => Date.now(),
+  onLoaded: () => showIcons(document, iconOf),
+  // A cache that can't be saved only costs a few requests next time, so the result is ignored.
+  // After "Delete all data" a request that ends late saves nothing.
+  onIdle: () => {
+    if (current !== null) saveItemCache(storage, itemCache);
+  },
+});
+
+/**
+ * @param {number} itemId
+ * @returns {string | undefined} the icon name, if Wowhead is on and gave one
+ */
+function iconOf(itemId) {
+  return settings.wowhead ? itemInfo.info(itemId)?.icon : undefined;
+}
+
+/**
+ * Puts the known icons on the tiles in `root` and asks Wowhead about the items still without
+ * one. Only what is shown is asked for (spec §6.10).
+ * @param {HTMLElement} root
+ */
+function loadIcons(root) {
+  if (settings.wowhead) itemInfo.request(showIcons(root, iconOf));
+}
 
 /**
  * Each page's section, and the address its nav link points to. A character page has no link, and
@@ -105,6 +142,7 @@ function render() {
     const results = searchItems(current, settings, route.search);
     renderSearch(route.search, results, searchChips(current, settings), searchActions);
   }
+  if (current !== null) loadIcons(byId(page, HTMLElement));
   // The box shows the search's query, and is empty on every other page. While typing waits, the
   // box is newer than the address and is left alone. Setting the same text again would move the
   // caret, so the box is only set when its text differs.
@@ -181,6 +219,8 @@ exportButton.addEventListener("click", () => {
 
 byId("clear-cache", HTMLButtonElement).addEventListener("click", () => {
   clearItemCache(storage);
+  // Emptied in memory too, or the next save would write it back.
+  itemInfo.clear();
   storageFull.hidden = true;
   // Both are saved again, because either one may be what didn't fit. The snapshot goes first and
   // its message wins: losing the data matters more than losing a setting.
@@ -201,6 +241,7 @@ byId("clear-cache", HTMLButtonElement).addEventListener("click", () => {
 byId("delete-all", HTMLButtonElement).addEventListener("click", () => {
   if (!confirm(DELETE_QUESTION)) return;
   deleteAllData(storage);
+  itemInfo.clear();
   current = null;
   renderHeader();
   clearImportScreen();
@@ -212,12 +253,14 @@ byId("delete-all", HTMLButtonElement).addEventListener("click", () => {
 const guildGoldBox = byId("setting-guild-gold", HTMLInputElement);
 const showHiddenBox = byId("setting-show-hidden", HTMLInputElement);
 const bagViewSelect = byId("setting-bag-view", HTMLSelectElement);
+const wowheadBox = byId("setting-wowhead", HTMLInputElement);
 
 /** Sets the checkboxes and the select on the Settings page from `settings`. */
 function renderSettings() {
   guildGoldBox.checked = settings.includeGuildGold;
   showHiddenBox.checked = settings.showHidden;
   bagViewSelect.value = settings.bagView;
+  wowheadBox.checked = settings.wowhead;
 }
 
 /**
@@ -255,7 +298,9 @@ function showSettingsSaved(saved) {
 /** @type {import("./views/character.js").CharacterActions} */
 const characterActions = {
   onOpen: (item) => {
-    if (current !== null) openItemSheet(item, itemPlaces(current, settings, item.itemId));
+    if (current === null) return;
+    openItemSheet(item, itemPlaces(current, settings, item.itemId));
+    loadIcons(byId("item-sheet", HTMLElement));
   },
   onBagView: (view) => changeSettings({ bagView: view }),
 };
@@ -313,6 +358,9 @@ showHiddenBox.addEventListener("change", () => {
 });
 bagViewSelect.addEventListener("change", () => {
   changeSettings({ bagView: normaliseSettings({ bagView: bagViewSelect.value }).bagView });
+});
+wowheadBox.addEventListener("change", () => {
+  changeSettings({ wowhead: wowheadBox.checked });
 });
 
 if (storage === null) notice.textContent = NO_STORAGE_MESSAGE;

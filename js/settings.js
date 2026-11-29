@@ -3,16 +3,20 @@
 
 /** @typedef {"separate" | "combined"} BagView */
 
-/** @typedef {{ includeGuildGold: boolean, showHidden: boolean, bagView: BagView }} Settings */
+/**
+ * @typedef {{ includeGuildGold: boolean, showHidden: boolean, bagView: BagView, wowhead: boolean }}
+ *   Settings
+ */
 
 /**
- * Both checkboxes are off until b01 turns them on, and bags show one grid per bag (spec §6.11,
- * §6.5). @type {Readonly<Settings>}
+ * Guild gold and hidden characters are off until b01 turns them on, bags show one grid per bag,
+ * and icons and tooltips come from Wowhead (spec §6.11, §6.5). @type {Readonly<Settings>}
  */
 export const DEFAULT_SETTINGS = Object.freeze({
   includeGuildGold: false,
   showHidden: false,
   bagView: "separate",
+  wowhead: true,
 });
 
 /**
@@ -30,6 +34,7 @@ export function normaliseSettings(value) {
     includeGuildGold: booleanOr(object.includeGuildGold, DEFAULT_SETTINGS.includeGuildGold),
     showHidden: booleanOr(object.showHidden, DEFAULT_SETTINGS.showHidden),
     bagView: object.bagView === "combined" ? "combined" : DEFAULT_SETTINGS.bagView,
+    wowhead: booleanOr(object.wowhead, DEFAULT_SETTINGS.wowhead),
   };
 }
 

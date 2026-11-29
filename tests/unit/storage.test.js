@@ -100,17 +100,23 @@ storageTest("openStorage returns the localStorage", () => {
 
 storageTest("settings are saved and loaded", () => {
   /** @type {import("../../js/settings.js").Settings} */
-  const settings = { includeGuildGold: true, showHidden: true, bagView: "combined" };
+  const settings = {
+    includeGuildGold: true,
+    showHidden: true,
+    bagView: "combined",
+    wowhead: false,
+  };
   assertEquals(saveSettings(localStorage, settings), { ok: true });
   assertEquals(loadSettings(localStorage), settings);
 });
 
-storageTest("settings saved by Phase 3 load with the default bag view", () => {
+storageTest("settings saved by Phase 3 load with the default bag view and Wowhead on", () => {
   localStorage.setItem("fiv.settings.v1", '{"includeGuildGold":true,"showHidden":false}');
   assertEquals(loadSettings(localStorage), {
     includeGuildGold: true,
     showHidden: false,
     bagView: "separate",
+    wowhead: true,
   });
 });
 
