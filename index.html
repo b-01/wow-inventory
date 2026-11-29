@@ -15,6 +15,15 @@
         <a href="#/import">Import</a>
         <a href="#/settings">Settings</a>
       </nav>
+      <form id="search-form" role="search" hidden>
+        <input
+          type="search"
+          id="search-box"
+          aria-label="Search items"
+          placeholder="Search items"
+          autocomplete="off"
+        >
+      </form>
       <button id="export" type="button" hidden>Export snapshot</button>
     </header>
     <div id="info">
@@ -34,7 +43,11 @@
         <h2>Overview</h2>
       </section>
       <section id="character" hidden></section>
-      <section id="search" hidden></section>
+      <section id="search" hidden>
+        <h2>Search</h2>
+        <p id="search-status" role="status"></p>
+        <div id="search-results"></div>
+      </section>
       <section id="import">
         <h2>Import</h2>
         <p>In WoW, type <code>/reload</code> or log out first. WoW only writes the file then.</p>

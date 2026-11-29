@@ -66,6 +66,15 @@ export function itemPlaces(snapshot, settings, itemId) {
 }
 
 /**
+ * One line of a breakdown, the same in the item sheet and the search results.
+ * @param {Place} place
+ * @returns {string} e.g. "Bravo Test · Bags: 37"
+ */
+export function placeText({ owner, place, count }) {
+  return `${owner} · ${place}: ${count}`;
+}
+
+/**
  * Finds the items the request asks for, one result per item ID. A result shows the first item
  * with that ID whose name matched (or the first with that ID for an `id:` search), and counts
  * every item with that ID in the places the request allows, like the item sheet does. So a

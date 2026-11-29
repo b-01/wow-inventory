@@ -5,6 +5,7 @@
 
 import { byId, element, withClass } from "../dom.js";
 import { qualityName } from "../items.js";
+import { placeText } from "../search.js";
 import { itemPageUrl } from "../wowhead.js";
 import { itemTile } from "./slots.js";
 
@@ -30,11 +31,7 @@ export function openItemSheet(item, where) {
   if (quality !== "") children.push(withClass(element("p", quality), "quality"));
 
   const places = withClass(element("ul"), "places");
-  places.append(
-    ...where.places.map(({ owner, place, count }) =>
-      element("li", `${owner} · ${place}: ${count}`)
-    ),
-  );
+  places.append(...where.places.map((place) => element("li", placeText(place))));
   const wowhead = withClass(element("a", "Open on Wowhead"), "wowhead");
   wowhead.href = itemPageUrl(item.itemId);
   wowhead.target = "_blank";

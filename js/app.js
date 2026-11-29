@@ -5,7 +5,7 @@
 
 import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
-import { pageToShow, parseRoute } from "./router.js";
+import { pageToShow, parseRoute, searchHref } from "./router.js";
 import { normaliseSettings } from "./settings.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
@@ -16,7 +16,8 @@ import {
   openItemSheet,
   setupItemSheet,
 } from "./views/item-sheet.js";
-import { itemPlaces } from "./search.js";
+import { clearSearch, renderSearch } from "./views/search-view.js";
+import { EMPTY_SEARCH, itemPlaces, searchChips, searchItems } from "./search.js";
 import {
   clearItemCache,
   deleteAllData,
@@ -31,6 +32,7 @@ import {
 /** @typedef {import("./import-export.js").ImportResult} ImportResult */
 /** @typedef {import("./router.js").Page} Page */
 /** @typedef {import("./settings.js").Settings} Settings */
+/** @typedef {import("./search.js").SearchRequest} SearchRequest */
 
 const NO_STORAGE_MESSAGE =
   "This browser doesn't let the site save data. Imports still work, but are gone when you close the page.";
@@ -41,12 +43,16 @@ const UNREADABLE_MESSAGE =
   "Your saved data can't be read by this version of the site. Import the file again.";
 const DELETE_QUESTION = "Delete all data this site saved in this browser? This can't be undone.";
 const DELETED_MESSAGE = "All data deleted.";
+/** How long typing in the search box waits before showing results (spec §6.9). */
+const SEARCH_DELAY_MS = 150;
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const storage = openStorage();
 const notice = byId("notice", HTMLElement);
 const storageFull = byId("storage-full", HTMLElement);
 const exportButton = byId("export", HTMLButtonElement);
+const searchForm = byId("search-form", HTMLFormElement);
+const searchBox = byId("search-box", HTMLInputElement);
 
 /** @type {Snapshot | null} */
 let current = null;
@@ -67,6 +73,10 @@ const PAGES = /** @type {const} */ ({
 /** @type {Page | null} */
 let shownPage = null;
 
+/** Set while typing waits for SEARCH_DELAY_MS. Then the box is newer than the address. */
+/** @type {number | undefined} */
+let searchTimer;
+
 /**
  * Shows the page the address asks for and hides the others. `pageToShow` picks the page, for
  * example the Import screen when there is no data (spec §5.1).
@@ -81,12 +91,22 @@ function render() {
     clearOverview();
     clearCharacter();
     clearItemSheet();
+    clearSearch();
   } else if (page === "overview") {
     const sort = route.page === "overview" ? route.sort : "gold";
     renderOverview(overviewModel(current, settings, sort), sort);
   } else if (page === "character" && route.page === "character") {
     renderCharacter(current, route.id, route.tab, settings, characterActions, new Date());
+  } else if (page === "search" && route.page === "search") {
+    const results = searchItems(current, settings, route.search);
+    renderSearch(route.search, results, searchChips(current, settings), searchActions);
   }
+  // The box shows the search's query, and is empty on every other page. While typing waits, the
+  // box is newer than the address and is left alone. Setting the same text again would move the
+  // caret, so the box is only set when its text differs.
+  if (page !== "search") cancelTyping();
+  const query = page === "search" && route.page === "search" ? route.search.query : "";
+  if (searchTimer === undefined && searchBox.value !== query) searchBox.value = query;
   // Another page starts at its top. The first render leaves the browser's own scroll position
   // alone, and a new sort keeps it.
   if (shownPage !== null && page !== shownPage) scrollTo(0, 0);
@@ -109,6 +129,7 @@ function renderHeader() {
   importedAt.hidden = current === null;
   summary.hidden = current === null;
   exportButton.hidden = current === null;
+  searchForm.hidden = current === null;
   fileSavedAt.hidden = current?.sourceFileModified === undefined;
   if (current === null) {
     // Hidden lines still keep their text, so it is removed with the data.
@@ -205,6 +226,47 @@ const characterActions = {
   },
   onBagView: (view) => changeSettings({ bagView: view }),
 };
+
+/** @type {import("./views/search-view.js").SearchActions} */
+const searchActions = { onChange: replaceSearch };
+
+/**
+ * Shows the results for the box's text. From another page this opens the search as one new
+ * history entry; on the search page it replaces the address. So Back leaves the search in one
+ * step, however long the typing was (spec §6.9).
+ */
+function showTypedSearch() {
+  cancelTyping();
+  const route = parseRoute(location.hash);
+  if (route.page === "search") replaceSearch({ ...route.search, query: searchBox.value });
+  else location.hash = searchHref({ ...EMPTY_SEARCH, query: searchBox.value });
+}
+
+/**
+ * Puts the search in the address without a new history entry, and draws it.
+ * @param {SearchRequest} request
+ */
+function replaceSearch(request) {
+  history.replaceState(null, "", searchHref(request));
+  // replaceState doesn't fire hashchange, so the page is drawn here.
+  render();
+}
+
+function cancelTyping() {
+  clearTimeout(searchTimer);
+  searchTimer = undefined;
+}
+
+searchBox.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(showTypedSearch, SEARCH_DELAY_MS);
+});
+searchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  showTypedSearch();
+  // Enter shows the results at once and closes a phone's keyboard, so they can be seen.
+  searchBox.blur();
+});
 
 guildGoldBox.addEventListener("change", () => {
   changeSettings({ includeGuildGold: guildGoldBox.checked });
