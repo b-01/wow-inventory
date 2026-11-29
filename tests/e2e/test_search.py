@@ -285,3 +285,33 @@ def test_an_emptied_box_on_another_page_opens_nothing(page: Page) -> None:
     expect(page).to_have_url(re.compile(r"#/$"))
     expect(page.locator("#overview")).to_be_visible()
     assert page.evaluate("history.length") == entries
+
+
+def test_open_breakdowns_stay_open(page: Page) -> None:
+    """A chip, the sort, typing or Enter draws the results again; open breakdowns stay open."""
+    start_with_fixture(page)
+    search(page, "linen")
+    expect(page.locator(".result .item-name")).to_have_text(LINEN)
+    cloth = page.locator(".result", has_text="Linen Cloth")
+    cloth.locator("summary").click()
+    expect(cloth.locator(".places li").first).to_be_visible()
+
+    def still_open() -> None:
+        expect(cloth.locator("details")).to_have_attribute("open", "")
+        expect(cloth.locator(".places li").first).to_be_visible()
+        expect(page.locator(".result details[open]")).to_have_count(1)
+
+    page.locator('#search-sort [data-sort="total"]').click()
+    expect(page.locator('#search-sort [data-sort="total"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    still_open()
+    chip(page, "Places", "Bags").click()
+    expect(chip(page, "Places", "Bags")).to_have_attribute("aria-pressed", "true")
+    still_open()
+    page.locator("#search-box").press("End")
+    search(page, " c", delay=200)
+    expect(page.locator(".result .item-name")).to_have_text(["Linen Cloth"])
+    still_open()
+    page.locator("#search-box").press("Enter")
+    still_open()

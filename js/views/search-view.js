@@ -37,7 +37,7 @@ const SORTS = [["name", "Name"], ["total", "Total"]];
 /**
  * Fills `#search`. The heading and the status line stay in the page, so screen readers hear each
  * new count; everything below them is drawn again. The chips and the sort only show once
- * something is typed.
+ * something is typed. A breakdown that was open stays open while its item is still found.
  * @param {SearchRequest} request
  * @param {SearchResult[]} results from searchItems
  * @param {SearchChips} chips from searchChips
@@ -45,14 +45,19 @@ const SORTS = [["name", "Name"], ["total", "Total"]];
  */
 export function renderSearch(request, results, chips, actions) {
   byId("search-status", HTMLElement).textContent = statusText(request.query, results.length);
+  const box = byId("search-results", HTMLElement);
+  const open = new Set(
+    [...box.querySelectorAll("li.result > details[open]")]
+      .map((details) => details.parentElement?.dataset.itemId),
+  );
   const list = element("ul");
   list.id = "results";
-  list.append(...results.map(resultItem));
+  list.append(...results.map((result) => resultItem(result, open.has(String(result.item.itemId)))));
   /** @type {HTMLElement[]} */
   const children = [];
   if (request.query.trim() !== "") children.push(filters(request, chips, actions.onChange));
   children.push(list);
-  byId("search-results", HTMLElement).replaceChildren(...children);
+  box.replaceChildren(...children);
 }
 
 /** Empties the search page, so nothing from an old file stays on the page. */
@@ -181,9 +186,10 @@ function statusText(query, count) {
  * `<li class="result">` holding a `<details>`: the summary shows the tile, the name and the
  * total, and opening it shows where the item is.
  * @param {SearchResult} result
+ * @param {boolean} open whether the breakdown starts open
  * @returns {HTMLLIElement}
  */
-function resultItem({ item, total, places }) {
+function resultItem({ item, total, places }, open) {
   const name = withClass(element("span", item.name), "item-name");
   if (item.quality !== undefined) name.dataset.quality = String(item.quality);
   const summary = element("summary");
@@ -196,8 +202,10 @@ function resultItem({ item, total, places }) {
   const breakdown = withClass(element("ul"), "places");
   breakdown.append(...places.map((place) => element("li", placeText(place))));
   const details = element("details");
+  details.open = open;
   details.append(summary, breakdown);
   const row = withClass(element("li"), "result");
+  row.dataset.itemId = String(item.itemId);
   row.append(details);
   return row;
 }
