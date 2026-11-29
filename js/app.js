@@ -10,7 +10,7 @@ import { normaliseSettings } from "./settings.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
 import { clearCharacter, renderCharacter } from "./views/character.js";
-import { clearItemSheet, openItemSheet } from "./views/item-sheet.js";
+import { clearItemSheet, closeItemSheet, openItemSheet } from "./views/item-sheet.js";
 import { itemPlaces } from "./search.js";
 import {
   clearItemCache,
@@ -65,6 +65,9 @@ let shownPage = null;
 function render() {
   const route = parseRoute(location.hash);
   const page = pageToShow(route, current, settings);
+  // Drawing the page again removes the tile that opened the sheet, for example after the
+  // browser's Back, so the sheet closes.
+  closeItemSheet();
   if (current === null) {
     clearOverview();
     clearCharacter();

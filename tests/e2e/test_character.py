@@ -56,6 +56,14 @@ def test_combined_view_is_one_grid_and_is_saved(page: Page) -> None:
     expect(page.locator("#setting-bag-view")).to_have_value("combined")
 
 
+def test_the_view_buttons_keep_the_keyboard_focus(page: Page) -> None:
+    open_alpha(page)
+    page.focus("button[data-view=combined]")
+    page.keyboard.press("Enter")
+    expect(page.locator("#character .group h3").first).to_have_text("Bags 42/70")
+    expect(page.locator("button[data-view=combined]")).to_be_focused()
+
+
 def test_bank_and_bank_not_recorded(page: Page) -> None:
     open_alpha(page)
     page.locator("#character-tabs a", has_text="Bank").click()

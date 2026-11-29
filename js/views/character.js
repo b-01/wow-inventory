@@ -187,7 +187,14 @@ function viewButtons(active, onBagView) {
     button.type = "button";
     button.dataset.view = view;
     button.setAttribute("aria-pressed", String(view === active));
-    button.addEventListener("click", () => onBagView(view));
+    button.addEventListener("click", () => {
+      onBagView(view);
+      // onBagView draws the page again, so the pressed button is a new element. The focus moves
+      // to it, so keyboard users stay where they were.
+      const pressed = byId("character", HTMLElement)
+        .querySelector(`button[data-view="${view}"]`);
+      if (pressed instanceof HTMLButtonElement) pressed.focus();
+    });
     return button;
   }));
   return line;

@@ -3,6 +3,18 @@
 from conftest import TAGGED, import_fixture, open_alpha, paste_and_import
 from playwright.sync_api import Page, expect
 
+# Linen Cloth in the bags, bank and mail of 12 characters: 36 places in the sheet.
+MANY_PLACES = (
+    "SYNDICATOR_DATA = { Characters = { "
+    + ", ".join(
+        f'["C{i}-R"] = {{ bags = {{ {{ {{ itemID = 2589, itemCount = 1 }} }} }}, '
+        "bankTabs = { { slots = { { itemID = 2589, itemCount = 1 } } } }, "
+        "mail = { { itemID = 2589, itemCount = 1 } } }"
+        for i in range(12)
+    )
+    + " } }"
+)
+
 
 def test_the_sheet_shows_where_an_item_is(page: Page) -> None:
     open_alpha(page)
@@ -68,3 +80,25 @@ def test_delete_all_data_empties_the_sheet(page: Page) -> None:
     expect(page.locator("#item-sheet")).to_be_attached()
     expect(page.locator("#item-sheet")).not_to_contain_text("Hearthstone")
     expect(page.locator("#item-sheet")).not_to_contain_text("Alpha")
+
+
+def test_a_long_sheet_opens_at_its_top_on_a_phone(page: Page) -> None:
+    """The dialog focuses its first focusable element; that must not scroll the name away."""
+    page.set_viewport_size({"width": 360, "height": 640})
+    page.goto("/")
+    paste_and_import(page, MANY_PLACES)
+    page.locator(".character .name a").first.click()
+    page.locator("#character .slot").first.click()
+    expect(page.locator("#item-sheet .places li")).to_have_count(36)
+    expect(page.locator("#item-sheet .item-name")).to_be_in_viewport()
+    expect(page.locator("#item-sheet .wowhead")).not_to_be_focused()
+
+
+def test_back_closes_the_sheet(page: Page) -> None:
+    open_alpha(page)
+    page.locator("#character .slot").first.click()
+    expect(page.locator("#item-sheet")).to_be_visible()
+    page.go_back()
+    expect(page.locator("#overview")).to_be_visible()
+    expect(page.locator("#item-sheet")).to_be_attached()
+    expect(page.locator("#item-sheet")).to_be_hidden()
