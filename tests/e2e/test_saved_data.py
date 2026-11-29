@@ -215,3 +215,18 @@ def test_a_later_saved_setting_clears_the_message(page: Page) -> None:
     page.uncheck("#setting-guild-gold")
     expect(page.locator("#notice")).to_have_text("")
     expect(page.locator("#storage-full")).to_be_hidden()
+
+
+def test_a_setting_that_cant_be_saved_keeps_the_import_message(page: Page) -> None:
+    """The import not being saved matters more than a setting not being saved."""
+    page.goto("/")
+    page.evaluate('localStorage.setItem("other", "x".repeat(5_230_000))')
+    import_fixture(page)
+    expect(page.locator("#notice")).to_have_text(NOT_SAVED_TEXT)
+    fill_storage(page, "other")
+
+    page.click("#nav a[href='#/settings']")
+    page.check("#setting-guild-gold")
+    expect(page.locator("#setting-guild-gold")).to_be_checked()
+    expect(page.locator("#notice")).to_have_text(NOT_SAVED_TEXT)
+    expect(page.locator("#storage-full")).to_be_visible()

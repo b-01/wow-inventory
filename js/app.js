@@ -231,13 +231,17 @@ function changeSettings(change) {
 }
 
 /**
- * Says when the settings couldn't be saved; they still work until the page is closed. A later
- * save that works removes that message again, but leaves a message about the snapshot alone.
+ * Says when the settings couldn't be saved; they still work until the page is closed. A message
+ * that the snapshot isn't saved matters more, so it stays. A later save that works removes the
+ * settings message again, but leaves a message about the snapshot alone.
  * @param {SaveResult} saved
  */
 function showSettingsSaved(saved) {
   if (!saved.ok) {
-    storageFull.hidden = saved.reason !== "full";
+    if (saved.reason === "full") storageFull.hidden = false;
+    if (notice.textContent === NOT_SAVED_MESSAGE || notice.textContent === STILL_FULL_MESSAGE) {
+      return;
+    }
     notice.textContent = saved.reason === "full" ? SETTING_NOT_SAVED_MESSAGE : NO_STORAGE_MESSAGE;
   } else if (
     notice.textContent === SETTING_NOT_SAVED_MESSAGE ||
