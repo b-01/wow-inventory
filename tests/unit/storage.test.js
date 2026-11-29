@@ -96,9 +96,19 @@ storageTest("openStorage returns the localStorage", () => {
 });
 
 storageTest("settings are saved and loaded", () => {
-  const settings = { includeGuildGold: true, showHidden: true };
+  /** @type {import("../../js/settings.js").Settings} */
+  const settings = { includeGuildGold: true, showHidden: true, bagView: "combined" };
   assertEquals(saveSettings(localStorage, settings), { ok: true });
   assertEquals(loadSettings(localStorage), settings);
+});
+
+storageTest("settings saved by Phase 3 load with the default bag view", () => {
+  localStorage.setItem("fiv.settings.v1", '{"includeGuildGold":true,"showHidden":false}');
+  assertEquals(loadSettings(localStorage), {
+    includeGuildGold: true,
+    showHidden: false,
+    bagView: "separate",
+  });
 });
 
 storageTest("loading settings that are missing or broken gives the defaults", () => {

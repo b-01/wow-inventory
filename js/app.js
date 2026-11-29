@@ -6,6 +6,7 @@
 import { byId, isDebugMode } from "./dom.js";
 import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
 import { pageToShow, parseRoute } from "./router.js";
+import { normaliseSettings } from "./settings.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
 import {
@@ -21,6 +22,7 @@ import {
 /** @typedef {import("./types.js").Snapshot} Snapshot */
 /** @typedef {import("./import-export.js").ImportResult} ImportResult */
 /** @typedef {import("./router.js").Page} Page */
+/** @typedef {import("./settings.js").Settings} Settings */
 
 const NO_STORAGE_MESSAGE =
   "This browser doesn't let the site save data. Imports still work, but are gone when you close the page.";
@@ -68,6 +70,7 @@ function render() {
   // alone, and a new sort keeps it.
   if (shownPage !== null && page !== shownPage) scrollTo(0, 0);
   shownPage = page;
+  renderSettings();
   for (const [id, href] of Object.entries(PAGES)) {
     byId(id, HTMLElement).hidden = id !== page;
     const link = byId("nav", HTMLElement).querySelector(`a[href="${href}"]`);
@@ -152,22 +155,36 @@ byId("delete-all", HTMLButtonElement).addEventListener("click", () => {
   render();
 });
 
-/**
- * Connects a settings checkbox: it starts from `settings` and saves every change.
- * @param {string} id
- * @param {keyof import("./settings.js").Settings} key
- */
-function setupCheckbox(id, key) {
-  const checkbox = byId(id, HTMLInputElement);
-  checkbox.checked = settings[key];
-  checkbox.addEventListener("change", () => {
-    settings = { ...settings, [key]: checkbox.checked };
-    saveSettings(storage, settings);
-  });
+const guildGoldBox = byId("setting-guild-gold", HTMLInputElement);
+const showHiddenBox = byId("setting-show-hidden", HTMLInputElement);
+const bagViewSelect = byId("setting-bag-view", HTMLSelectElement);
+
+/** Sets the checkboxes and the select on the Settings page from `settings`. */
+function renderSettings() {
+  guildGoldBox.checked = settings.includeGuildGold;
+  showHiddenBox.checked = settings.showHidden;
+  bagViewSelect.value = settings.bagView;
 }
 
-setupCheckbox("setting-guild-gold", "includeGuildGold");
-setupCheckbox("setting-show-hidden", "showHidden");
+/**
+ * Saves a change to the settings and draws the page again with it.
+ * @param {Partial<Settings>} change
+ */
+function changeSettings(change) {
+  settings = { ...settings, ...change };
+  saveSettings(storage, settings);
+  render();
+}
+
+guildGoldBox.addEventListener("change", () => {
+  changeSettings({ includeGuildGold: guildGoldBox.checked });
+});
+showHiddenBox.addEventListener("change", () => {
+  changeSettings({ showHidden: showHiddenBox.checked });
+});
+bagViewSelect.addEventListener("change", () => {
+  changeSettings({ bagView: normaliseSettings({ bagView: bagViewSelect.value }).bagView });
+});
 
 if (storage === null) notice.textContent = NO_STORAGE_MESSAGE;
 const loaded = loadSnapshot(storage);

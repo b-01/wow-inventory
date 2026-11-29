@@ -54,11 +54,25 @@ def test_settings_are_saved(page: Page) -> None:
     page.goto("/#/settings")
     page.check("#setting-show-hidden")
     saved = page.evaluate('localStorage.getItem("fiv.settings.v1")')
-    assert json.loads(saved) == {"includeGuildGold": False, "showHidden": True}
+    assert json.loads(saved) == {
+        "includeGuildGold": False,
+        "showHidden": True,
+        "bagView": "separate",
+    }
 
     page.reload()
     expect(page.locator("#setting-show-hidden")).to_be_checked()
     expect(page.locator("#setting-guild-gold")).not_to_be_checked()
+
+
+def test_bag_view_setting_is_saved(page: Page) -> None:
+    page.goto("/#/settings")
+    page.select_option("#setting-bag-view", "combined")
+    saved = page.evaluate('localStorage.getItem("fiv.settings.v1")')
+    assert json.loads(saved)["bagView"] == "combined"
+
+    page.reload()
+    expect(page.locator("#setting-bag-view")).to_have_value("combined")
 
 
 def test_a_failed_drop_on_another_page_shows_the_error(page: Page) -> None:
