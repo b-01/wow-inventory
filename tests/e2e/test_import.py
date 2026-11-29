@@ -6,7 +6,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-from conftest import FIXTURE, FIXTURE_SUMMARY, fixture_text
+from conftest import FIXTURE, FIXTURE_SUMMARY, fixture_text, paste_and_import
 from playwright.sync_api import Page, expect
 
 FILE_PATH = (
@@ -17,20 +17,6 @@ NO_STORAGE_TEXT = (
     "This browser doesn't let the site save data. "
     "Imports still work, but are gone when you close the page."
 )
-
-
-def paste_and_import(page: Page, text: str) -> None:
-    """Pastes the text the way a person does, through the clipboard, and clicks Import.
-
-    page.fill() would be simpler, but Chromium takes about 47 seconds to type the 83 KB fixture
-    into a text box that way. A real paste takes well under a second.
-    """
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
-    page.evaluate("text => navigator.clipboard.writeText(text)", text)
-    page.fill("#paste", "")
-    page.focus("#paste")
-    page.keyboard.press("ControlOrMeta+V")
-    page.click("#import-paste")
 
 
 def test_empty_page_shows_the_import_screen(page: Page) -> None:

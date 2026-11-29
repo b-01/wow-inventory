@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from conftest import FIXTURE, FIXTURE_SUMMARY
+from conftest import FIXTURE, FIXTURE_SUMMARY, paste_and_import
 from playwright.sync_api import Browser, Page, expect
 
 STILL_FULL_TEXT = (
@@ -78,6 +78,20 @@ def test_delete_all_data_asks_first(page: Page) -> None:
 
     page.reload()
     expect(page.locator("#summary")).to_be_hidden()
+
+
+def test_delete_all_data_leaves_nothing_from_the_file_on_the_page(page: Page) -> None:
+    page.goto("/?debug=1")
+    paste_and_import(page, 'SYNDICATOR_DATA = { Characters = { ["A-R"] = { newThing = 1 } } }')
+    expect(page.locator("#summary")).to_have_text("1 character · 0 guilds · 0 item stacks · 0c")
+    expect(page.locator("#debug")).to_be_visible()
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#delete-all")
+    expect(page.locator("#notice")).to_have_text("All data deleted.")
+    expect(page.locator("#paste")).to_have_value("")
+    expect(page.locator("#debug")).to_be_hidden()
+    expect(page.locator("#unknown-keys li")).to_have_count(0)
 
 
 def test_storage_full_offers_to_clear_the_item_cache(page: Page) -> None:

@@ -171,6 +171,19 @@ export function setupImport({ onImported }) {
 }
 
 /**
+ * Empties the import screen: the paste box, the status line and the debug panel. "Delete all
+ * data" uses it so that nothing read from the file stays on the page.
+ */
+export function clearImportScreen() {
+  byId("paste", HTMLTextAreaElement).value = "";
+  const status = byId("status", HTMLElement);
+  status.textContent = "";
+  status.classList.remove("error");
+  byId("debug", HTMLElement).hidden = true;
+  byId("unknown-keys", HTMLUListElement).replaceChildren();
+}
+
+/**
  * Fills the debug panel. It shows only with `?debug=1` in the URL and after a Lua import.
  * @param {UnknownKeys | null} unknownKeys
  */

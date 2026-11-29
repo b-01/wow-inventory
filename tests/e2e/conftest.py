@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from playwright.sync_api import Page
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests/fixtures/sample-anon.lua"
@@ -21,6 +22,20 @@ FIXTURE_SUMMARY = "4 characters · 1 guild · 210 item stacks · 103g 40s 32c"
 def fixture_text() -> str:
     """The fixture as text. read_text() would turn its CRLF line breaks into LF."""
     return FIXTURE.read_bytes().decode("utf-8")
+
+
+def paste_and_import(page: Page, text: str) -> None:
+    """Pastes the text the way a person does, through the clipboard, and clicks Import.
+
+    page.fill() would be simpler, but Chromium takes about 47 seconds to type the 83 KB fixture
+    into a text box that way. A real paste takes well under a second.
+    """
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.evaluate("text => navigator.clipboard.writeText(text)", text)
+    page.fill("#paste", "")
+    page.focus("#paste")
+    page.keyboard.press("ControlOrMeta+V")
+    page.click("#import-paste")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):

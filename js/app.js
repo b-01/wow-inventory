@@ -3,7 +3,7 @@
 // header is always drawn from it.
 
 import { byId } from "./dom.js";
-import { downloadSnapshot, setupImport } from "./import-export.js";
+import { clearImportScreen, downloadSnapshot, setupImport } from "./import-export.js";
 import { summarise } from "./snapshot.js";
 import {
   clearItemCache,
@@ -96,6 +96,7 @@ byId("delete-all", HTMLButtonElement).addEventListener("click", () => {
   deleteAllData(storage);
   current = null;
   renderHeader();
+  clearImportScreen();
   storageFull.hidden = true;
   notice.textContent = DELETED_MESSAGE;
 });
