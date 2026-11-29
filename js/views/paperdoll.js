@@ -44,8 +44,9 @@ const SLOTS = {
 };
 
 /**
- * Puts each worn item in its slot. Keys of `equipped` that aren't one of the 19 slots are left
- * out; only a hand-edited snapshot can have them.
+ * Puts each worn item in its slot. Every key of `equipped` is one of the 19 slots: both ways in,
+ * an import (toEquipped in syndicator.js) and a snapshot file (validateSnapshot in snapshot.js),
+ * only allow slot IDs 1–19.
  * @param {Record<number, Item>} equipped keyed by WoW inventory slot ID
  * @returns {PaperDoll}
  */

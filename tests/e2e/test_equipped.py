@@ -10,6 +10,12 @@ RIGHT = ["10", "6", "7", "8", "11", "12", "13", "14"]
 BOTTOM = ["16", "17", "18"]
 # In Syndicator's file, Lua index 2 is slot 1 (Head) and Lua index 19 is slot 18 (Ranged).
 BARE = 'SYNDICATOR_DATA = { Characters = { ["Bare-R"] = {} } }'
+# Something worn in every slot. Item n is in slot n, at Lua index n + 1.
+FULL = (
+    'SYNDICATOR_DATA = { Characters = { ["Full-R"] = { equipped = { '
+    + ", ".join(f"[{slot + 1}] = {{ itemID = {slot}, itemCount = 1 }}" for slot in range(1, 20))
+    + " } } } }"
+)
 ODD = """SYNDICATOR_DATA = { Characters = { ["Odd-R"] = { equipped = {
   [2] = { itemID = 1, itemCount = 1 },
   [19] = { itemID = 2, itemCount = 200, quality = 9 } } } } }"""
@@ -73,6 +79,7 @@ def test_nothing_worn_and_odd_items_still_show(page: Page) -> None:
     expect(page.locator("#paper-doll .placeholder")).to_have_count(19)
     expect(page.locator("#paper-doll button")).to_have_count(0)
     expect(page.locator(".doll-centre p")).to_have_text(["Bare"])
+    expect(page.locator('#character [aria-label*="undefined"]')).to_have_count(0)
 
     open_equipped(page, ODD)
     head = page.locator('[data-slot="1"] .slot')
@@ -80,6 +87,18 @@ def test_nothing_worn_and_odd_items_still_show(page: Page) -> None:
     expect(head).not_to_have_attribute("data-quality", re.compile(".*"))
     expect(page.locator('[data-slot="18"] .count')).to_have_text("200")
     expect(page.locator("#character")).not_to_contain_text("undefined")
+    expect(page.locator('#character [aria-label*="undefined"]')).to_have_count(0)
+
+
+def test_tab_goes_down_the_left_then_the_right_then_the_weapons(page: Page) -> None:
+    open_equipped(page, FULL)
+    expect(page.locator("#paper-doll button")).to_have_count(19)
+    page.locator('[data-slot="1"] .slot').focus()
+    order: list[str] = []
+    for _ in range(19):
+        order.append(page.evaluate("document.activeElement.closest('.equip-slot')?.dataset.slot"))
+        page.keyboard.press("Tab")
+    assert order == LEFT + RIGHT + BOTTOM
 
 
 def test_text_from_the_file_stays_text_on_the_paper_doll(page: Page) -> None:
