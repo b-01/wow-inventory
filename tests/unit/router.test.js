@@ -1,11 +1,13 @@
 import { assertEquals } from "@std/assert";
-import { characterHref, pageToShow, parseRoute } from "../../js/router.js";
+import { characterHref, pageToShow, parseRoute, searchHref } from "../../js/router.js";
+import { EMPTY_SEARCH } from "../../js/search.js";
 import { DEFAULT_SETTINGS } from "../../js/settings.js";
 
 /** @typedef {import("../../js/router.js").Route} Route */
 /** @typedef {import("../../js/router.js").Page} Page */
 /** @typedef {import("../../js/types.js").Snapshot} Snapshot */
 /** @typedef {import("../../js/types.js").Character} Character */
+/** @typedef {import("../../js/search.js").SearchRequest} SearchRequest */
 
 Deno.test("parseRoute reads every address", () => {
   /** @type {Route} */
@@ -31,6 +33,13 @@ Deno.test("parseRoute reads every address", () => {
     ["#/guild/G-R/3", byGold],
     ["#/nonsense", byGold],
     ["#import", byGold],
+    ["#/search", { page: "search", search: EMPTY_SEARCH }],
+    ["#/search?q=linen", { page: "search", search: { ...EMPTY_SEARCH, query: "linen" } }],
+    ["#/search?q=a+b&in=mail,bags,mail,x&quality=3,1,9,01,2.5,3&sort=total", {
+      page: "search",
+      search: { query: "a b", kinds: ["bags", "mail"], qualities: [1, 3], sort: "total" },
+    }],
+    ["#/search?sort=other&in=&quality=", { page: "search", search: EMPTY_SEARCH }],
   ];
   for (const [hash, route] of cases) {
     assertEquals(parseRoute(hash), route, hash);
@@ -47,6 +56,19 @@ Deno.test("characterHref and parseRoute agree on odd IDs", () => {
     });
   }
   assertEquals(characterHref("Alpha Test-R", "bags"), "#/char/Alpha%20Test-R/bags");
+});
+
+Deno.test("searchHref leaves out defaults", () => {
+  assertEquals(searchHref(EMPTY_SEARCH), "#/search");
+  assertEquals(searchHref({ ...EMPTY_SEARCH, query: "linen" }), "#/search?q=linen");
+});
+
+Deno.test("searchHref and parseRoute agree", () => {
+  for (const query of ["a&b=c#d%", "  linen  ", "日本", "+", "id:2589"]) {
+    /** @type {SearchRequest} */
+    const search = { query, kinds: ["bank", "guild"], qualities: [0, 7], sort: "total" };
+    assertEquals(parseRoute(searchHref(search)), { page: "search", search }, query);
+  }
 });
 
 /**
@@ -80,6 +102,8 @@ Deno.test("pageToShow picks the page", () => {
     [{ page: "overview", sort: "gold" }, null, DEFAULT_SETTINGS, "import"],
     [{ page: "import" }, SNAPSHOT, DEFAULT_SETTINGS, "import"],
     [{ page: "settings" }, null, DEFAULT_SETTINGS, "settings"],
+    [{ page: "search", search: EMPTY_SEARCH }, SNAPSHOT, DEFAULT_SETTINGS, "search"],
+    [{ page: "search", search: EMPTY_SEARCH }, null, DEFAULT_SETTINGS, "import"],
   ];
   for (const [route, snapshot, settings, page] of cases) {
     assertEquals(pageToShow(route, snapshot, settings), page, JSON.stringify([route, settings]));

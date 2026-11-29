@@ -2,8 +2,11 @@
 // on GitHub Pages without any server setup. An address the site doesn't know, for example an old
 // bookmark, opens the Overview, so there is never a blank page.
 
+import { EMPTY_SEARCH, PLACE_KINDS } from "./search.js";
+
 /** @typedef {import("./types.js").Snapshot} Snapshot */
 /** @typedef {import("./settings.js").Settings} Settings */
+/** @typedef {import("./search.js").SearchRequest} SearchRequest */
 
 /** @typedef {"gold" | "name"} Sort */
 
@@ -11,7 +14,8 @@
 
 /**
  * @typedef {{ page: "overview", sort: Sort } | { page: "import" } | { page: "settings" }
- *   | { page: "character", id: string, tab: CharacterTab }} Route
+ *   | { page: "character", id: string, tab: CharacterTab } | { page: "search", search: SearchRequest }}
+ *   Route
  */
 
 /** @typedef {Route["page"]} Page */
@@ -33,6 +37,7 @@ export function parseRoute(hash) {
 
   if (path === "/import") return { page: "import" };
   if (path === "/settings") return { page: "settings" };
+  if (path === "/search") return { page: "search", search: parseSearch(query) };
 
   // The path is split before decoding, so a "/" inside a character ID (written as %2F) stays
   // part of the ID.
@@ -56,8 +61,26 @@ export function characterHref(id, tab) {
 }
 
 /**
+ * The address of a search (spec §9.3), e.g. "#/search?q=linen&in=bags,mail&quality=2&sort=total".
+ * Values that are the default are left out, so the empty search is "#/search".
+ * @param {SearchRequest} request
+ * @returns {string}
+ */
+export function searchHref(request) {
+  const params = new URLSearchParams();
+  if (request.query !== "") params.set("q", request.query);
+  if (request.kinds.length > 0) params.set("in", request.kinds.join(","));
+  if (request.qualities.length > 0) params.set("quality", request.qualities.join(","));
+  if (request.sort !== EMPTY_SEARCH.sort) params.set("sort", request.sort);
+  // URLSearchParams writes the lists' commas as %2C. Commas are allowed as they are, and easier
+  // to read in the address bar. A "%2C" typed into the box is written as %252C, so it stays.
+  const text = params.toString().replaceAll("%2C", ",");
+  return text === "" ? "#/search" : `#/search?${text}`;
+}
+
+/**
  * Decides which page shows for a route. With no data, only Import and Settings have something to
- * show, so the Overview and character pages show the Import screen (spec §5.1). A character that
+ * show, so the Overview, character and search pages show the Import screen (spec §5.1). A character that
  * isn't in the snapshot, or is hidden while hidden characters aren't shown, opens the Overview.
  * @param {Route} route
  * @param {Snapshot | null} snapshot
@@ -67,6 +90,7 @@ export function characterHref(id, tab) {
 export function pageToShow(route, snapshot, settings) {
   if (route.page === "import" || route.page === "settings") return route.page;
   if (snapshot === null) return "import";
+  if (route.page === "search") return "search";
   if (route.page === "character") {
     const shown = snapshot.characters.some((character) =>
       character.id === route.id && (settings.showHidden || !character.hidden)
@@ -74,6 +98,26 @@ export function pageToShow(route, snapshot, settings) {
     return shown ? "character" : "overview";
   }
   return "overview";
+}
+
+/**
+ * Reads a search from the address. What the site doesn't know is dropped without an error: other
+ * place kinds, qualities that aren't 0–7 written plainly ("2", not "02" or "2.5"), and other
+ * sorts. Both lists come out without repeats, kinds in chip order and qualities lowest first.
+ * The query is kept as typed, spaces included.
+ * @param {URLSearchParams} query
+ * @returns {SearchRequest}
+ */
+function parseSearch(query) {
+  /** @param {string} name */
+  const list = (name) => (query.get(name) ?? "").split(",");
+  const qualities = new Set(list("quality").filter((text) => /^[0-7]$/.test(text)).map(Number));
+  return {
+    query: query.get("q") ?? "",
+    kinds: PLACE_KINDS.filter((kind) => list("in").includes(kind)),
+    qualities: [...qualities].sort((a, b) => a - b),
+    sort: query.get("sort") === "total" ? "total" : "name",
+  };
 }
 
 /**

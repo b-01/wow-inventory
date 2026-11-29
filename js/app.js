@@ -52,12 +52,16 @@ const exportButton = byId("export", HTMLButtonElement);
 let current = null;
 let settings = loadSettings(storage);
 
-/** Each page's section, and the address its nav link points to. A character page has no link. */
+/**
+ * Each page's section, and the address its nav link points to. A character page has no link, and
+ * the search page is reached from the search box.
+ */
 const PAGES = /** @type {const} */ ({
   overview: "#/",
   import: "#/import",
   settings: "#/settings",
   character: null,
+  search: null,
 });
 
 /** @type {Page | null} */
