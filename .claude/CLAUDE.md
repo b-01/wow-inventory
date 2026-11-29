@@ -10,11 +10,17 @@
 ├── deno.json            Deno tasks and lint, format and type-check settings
 ├── deno.lock            pinned versions of the Deno test libraries
 ├── js/                  the site's ES modules (loaded by the browser as they are)
+│   ├── lua-parser.js    SavedVariables text → plain JS objects (no eval)
+│   ├── syndicator.js    Syndicator's data → Snapshot; every Syndicator-specific mapping
+│   ├── types.js         JSDoc types of the Snapshot (spec §7), no code
 │   └── money.js         copper → "1,234g 56s 78c"
 ├── tests/
 │   ├── unit/            Deno tests, one file per module
 │   ├── integration/     Deno tests that run the fixture through the whole import
-│   └── fixtures/        anonymised test data
+│   └── fixtures/
+│       └── sample-anon.lua   anonymised copy of b01's real file, made by tools/
+├── tools/
+│   └── anonymise-fixture.js  dev only: makes tests/fixtures/sample-anon.lua
 ├── .local/              git-ignored: b01's real Syndicator.lua
 └── .claude/
     ├── CLAUDE.md        this file (the only committed file in .claude/)
@@ -63,6 +69,8 @@ Read before writing code (both local only, not in git):
 - `deno task check`: format check, lint, type check and all tests. Must pass before every
   commit.
 - `deno task test`: tests only.
+- `deno task fixture`: rebuild `tests/fixtures/sample-anon.lua` from `.local/Syndicator.lua`.
+  Before committing it, check that no real name, guild, realm or crafter ID is left in it.
 
 ## Workflow
 
