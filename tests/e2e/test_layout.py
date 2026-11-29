@@ -244,3 +244,15 @@ def test_icons_fill_their_tiles(page: Page) -> None:
         assert inside(icon_box, tile_box), width
         assert icon_box["width"] >= tile_box["width"] - 4, width
         assert inside(count_box, tile_box), width
+
+
+def test_results_hide_safaris_own_arrow(page: Page) -> None:
+    """Results draw their own arrow, and Safari would add its marker next to it. Chromium keeps
+    the rule in the style sheet but draws no such marker, so the rule itself is checked."""
+    page.goto("/")
+    found = page.evaluate(
+        """() => [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+          .some(rule => rule.selectorText === ".result summary::-webkit-details-marker"
+            && rule.style.display === "none")"""
+    )
+    assert found

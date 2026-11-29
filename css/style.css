@@ -567,6 +567,11 @@ textarea {
   content: "▾" / "";
 }
 
+/* Safari still draws its own marker on a flex summary, which would give two arrows. */
+.result summary::-webkit-details-marker {
+  display: none;
+}
+
 .result .slot {
   flex: none;
 }
