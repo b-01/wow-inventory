@@ -1,11 +1,13 @@
-// A character's page (spec §6.5, §6.7): the bags, the bank and the mail. slotGroups, timeLeft
-// and guildName work out what to show and need no page, so Deno can test them. renderCharacter
-// draws the page, and puts every text from the file in with textContent only.
+// A character's page (spec §6.5–6.7): the bags, the bank, the equipped items and the mail. The
+// paper doll of the Equipped tab is in paperdoll.js. slotGroups, timeLeft and guildName work out
+// what to show and need no page, so Deno can test them. renderCharacter draws the page, and puts
+// every text from the file in with textContent only.
 
 import { byId, element, moneyElement, withClass } from "../dom.js";
 import { characterHref } from "../router.js";
 import { KEYRING_ID } from "../syndicator.js";
 import { characterDescription } from "./overview.js";
+import { renderPaperDoll } from "./paperdoll.js";
 import { slotElement, slotGrid } from "./slots.js";
 
 /** @typedef {import("../types.js").Snapshot} Snapshot */
@@ -35,7 +37,7 @@ const BANK_MISSING_MESSAGE =
 const NO_MAIL_MESSAGE = "No mail recorded. Syndicator updates this when you open a mailbox.";
 
 /** @type {[CharacterTab, string][]} */
-const TABS = [["bags", "Bags"], ["bank", "Bank"], ["mail", "Mail"]];
+const TABS = [["bags", "Bags"], ["bank", "Bank"], ["equipped", "Equipped"], ["mail", "Mail"]];
 
 /** @type {[BagView, string][]} */
 const VIEWS = [["separate", "Separate"], ["combined", "Combined"]];
@@ -59,7 +61,11 @@ export function renderCharacter(snapshot, characterId, tab, settings, actions, n
   /** @type {HTMLElement[]} */
   const children = [...header(snapshot, character), tabStrip(character.id, tab)];
   if (tab === "mail") children.push(mailList(character.mail, actions.onOpen, now));
-  else if (tab === "bank" && character.bank === undefined) {
+  else if (tab === "equipped") {
+    children.push(
+      renderPaperDoll(character, guildName(snapshot, character.guildId), actions.onOpen),
+    );
+  } else if (tab === "bank" && character.bank === undefined) {
     const missing = element("p", BANK_MISSING_MESSAGE);
     missing.id = "bank-missing";
     children.push(missing);

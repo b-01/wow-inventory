@@ -127,11 +127,12 @@ def test_bad_character_addresses_show_something(page: Page) -> None:
         expect(page.locator("#overview")).to_be_visible()
         expect(page.locator("#settings")).to_be_hidden()
 
-    page.goto("/#/settings")
-    expect(page.locator("#settings")).to_be_visible()
-    page.goto(f"{ALPHA}/equipped")
-    expect(page.locator("#character")).to_be_visible()
-    expect(page.locator("#character-tabs a[aria-current=page]")).to_have_text("Bags")
+    for tab, current in (("equipped", "Equipped"), ("inventory", "Bags")):
+        page.goto("/#/settings")
+        expect(page.locator("#settings")).to_be_visible()
+        page.goto(f"{ALPHA}/{tab}")
+        expect(page.locator("#character")).to_be_visible()
+        expect(page.locator("#character-tabs a[aria-current=page]")).to_have_text(current)
 
 
 def test_odd_items_still_show(page: Page) -> None:

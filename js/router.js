@@ -7,7 +7,7 @@
 
 /** @typedef {"gold" | "name"} Sort */
 
-/** @typedef {"bags" | "bank" | "mail"} CharacterTab */
+/** @typedef {"bags" | "bank" | "equipped" | "mail"} CharacterTab */
 
 /**
  * @typedef {{ page: "overview", sort: Sort } | { page: "import" } | { page: "settings" }
@@ -17,7 +17,7 @@
 /** @typedef {Route["page"]} Page */
 
 /** @type {readonly CharacterTab[]} */
-const CHARACTER_TABS = ["bags", "bank", "mail"];
+const CHARACTER_TABS = ["bags", "bank", "equipped", "mail"];
 
 /**
  * @param {string} hash `location.hash`, e.g. "#/?sort=name" or "" when there is none

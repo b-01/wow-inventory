@@ -17,10 +17,13 @@ from playwright.sync_api import Page, expect
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests/fixtures/sample-anon.lua"
 FIXTURE_SUMMARY = "4 characters · 1 guild · 210 item stacks · 103g 40s 32c"
-# Text from the file that looks like HTML, in an item name, a bank tab name and mail.
+# Text from the file that looks like HTML: the guild, race and class, an item name in the bags,
+# the head slot and the mail, and a bank tab name.
 TAGGED_LINK = "|cnIQ2:|Hitem:1::::::::|h[<i>x</i>]|h|r"
 TAGGED = f"""SYNDICATOR_DATA = {{ Characters = {{ ["<b>n</b>-R"] = {{
+  details = {{ guild = "<u>g</u>-R", race = "<i>r</i>", className = "<b>c</b>" }},
   bags = {{ {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }},
+  equipped = {{ [2] = {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }},
   bankTabs = {{ {{ name = "<u>t</u>", slots = {{ {{}} }} }} }},
   mail = {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }} }} }}"""
 

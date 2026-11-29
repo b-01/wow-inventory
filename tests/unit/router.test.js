@@ -23,7 +23,8 @@ Deno.test("parseRoute reads every address", () => {
     ["#/char/Alpha%20Test-R/bank", { page: "character", id: "Alpha Test-R", tab: "bank" }],
     ["#/char/A-R/mail", { page: "character", id: "A-R", tab: "mail" }],
     ["#/char/A-R", { page: "character", id: "A-R", tab: "bags" }],
-    ["#/char/A-R/equipped", { page: "character", id: "A-R", tab: "bags" }],
+    ["#/char/A-R/equipped", { page: "character", id: "A-R", tab: "equipped" }],
+    ["#/char/A-R/inventory", { page: "character", id: "A-R", tab: "bags" }],
     ["#/char/%E0%A4%A/bags", byGold],
     ["#/char/", byGold],
     ["#/char", byGold],
@@ -39,6 +40,11 @@ Deno.test("parseRoute reads every address", () => {
 Deno.test("characterHref and parseRoute agree on odd IDs", () => {
   for (const id of ["A/B?#%-R", "Alpha Test-R"]) {
     assertEquals(parseRoute(characterHref(id, "mail")), { page: "character", id, tab: "mail" });
+    assertEquals(parseRoute(characterHref(id, "equipped")), {
+      page: "character",
+      id,
+      tab: "equipped",
+    });
   }
   assertEquals(characterHref("Alpha Test-R", "bags"), "#/char/Alpha%20Test-R/bags");
 });
