@@ -1,0 +1,40 @@
+/* Only what makes the page usable. The dark theme comes later (spec §10). */
+
+body {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+/* The file path is long and has no spaces to break at on a phone. */
+code {
+  overflow-wrap: anywhere;
+}
+
+label {
+  display: block;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#drop-zone {
+  margin: 1rem 0;
+  padding: 2rem 1rem;
+  border: 2px dashed #888;
+  border-radius: 8px;
+  text-align: center;
+}
+
+#drop-zone.dragging {
+  border-color: #0070dd;
+  background: #e8f1fc;
+}
+
+.error {
+  color: #b00020;
+}

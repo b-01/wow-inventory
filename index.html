@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Forever Inventory</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Forever Inventory</h1>
+      <p id="imported-at" hidden></p>
+      <p id="file-saved-at" hidden></p>
+      <p id="summary" hidden></p>
+      <p id="notice" role="status"></p>
+    </header>
+    <main>
+      <section id="import">
+        <h2>Import</h2>
+        <p>In WoW, type <code>/reload</code> or log out first. WoW only writes the file then.</p>
+        <p>The file is usually here:</p>
+        <p>
+          <code
+            id="file-path">C:\Program Files (x86)\World of Warcraft\_forever_\WTF\Account\&lt;ACCOUNTNAME&gt;\SavedVariables\Syndicator.lua</code>
+          <button id="copy-path" type="button">Copy</button>
+        </p>
+        <div
+          id="drop-zone">Drop Syndicator.lua or a snapshot .json file anywhere on this page.</div>
+        <p>
+          <label for="file-input">Choose file</label>
+          <input type="file" id="file-input">
+        </p>
+        <p>
+          <label for="paste">Or paste the file's text here</label>
+          <textarea id="paste" rows="6"></textarea>
+        </p>
+        <p><button id="import-paste" type="button">Import pasted text</button></p>
+        <p id="status" role="status"></p>
+        <section id="debug" hidden>
+          <h3>Unknown keys</h3>
+          <ul id="unknown-keys"></ul>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

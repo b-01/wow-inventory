@@ -1,7 +1,8 @@
 {
   "tasks": {
     "test": "deno test --allow-read=tests/fixtures --unstable-unsafe-proto",
-    "check": "deno fmt --check && deno lint && deno check js tests tools && deno task test",
+    "check": "deno fmt --check && deno lint && deno check js tests tools && deno task test && deno task e2e",
+    "e2e": "uv run ruff format --check tests/e2e && uv run ruff check tests/e2e && uv run mypy tests/e2e && uv run pytest -q",
     "fixture": "deno run --allow-read=.local --allow-write=tests/fixtures tools/anonymise-fixture.js"
   },
   "compilerOptions": {

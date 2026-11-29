@@ -9,7 +9,17 @@
 ├── LICENSE              GPL-3.0
 ├── deno.json            Deno tasks and lint, format and type-check settings
 ├── deno.lock            pinned versions of the Deno test libraries
+├── pyproject.toml       Python dev tools for the e2e tests (pytest, Playwright, ruff, mypy)
+├── uv.lock              pinned versions of those Python tools
+├── index.html           the page
+├── css/
+│   └── style.css
 ├── js/                  the site's ES modules (loaded by the browser as they are)
+│   ├── app.js           start-up: loads the saved snapshot, draws the header, wires the page
+│   ├── dom.js           byId(): find an element and check its type
+│   ├── import-export.js text → snapshot, export file names, the import screen
+│   ├── snapshot.js      checks a snapshot's shape, builds the one-line summary
+│   ├── storage.js       the only code that touches localStorage; never throws
 │   ├── lua-parser.js    SavedVariables text → plain JS objects (no eval)
 │   ├── syndicator.js    Syndicator's data → Snapshot; every Syndicator-specific mapping
 │   ├── types.js         JSDoc types of the Snapshot (spec §7), no code
@@ -17,6 +27,7 @@
 ├── tests/
 │   ├── unit/            Deno tests, one file per module
 │   ├── integration/     Deno tests that run the fixture through the whole import
+│   ├── e2e/             Python Playwright tests in headless Chromium against the served repo
 │   └── fixtures/
 │       └── sample-anon.lua   anonymised copy of b01's real file, made by tools/
 ├── tools/
@@ -30,7 +41,8 @@
     └── handoffs/        local only: notes for the next session
 ```
 
-Later phases add `index.html`, `css/`, more files in `js/`, and `tests/e2e/` (spec §9.2).
+Later phases add more files in `js/`, such as `js/views/`, `search.js` and `wowhead.js`
+(spec §9.2).
 The throwaway Wowhead check page `poc/` lives only on branch `poc/wowhead-check` and is
 deleted in Phase 8.
 
@@ -58,6 +70,7 @@ Read before writing code (both local only, not in git):
 - Every exported function and type gets JSDoc types. `deno check` runs with `checkJs` and
   `strict`.
 - Error messages shown to the user use exactly the text in spec §6.1.
+- Python test code: ruff format and lint, mypy strict.
 - Docs written by AI go under `.claude/<subfolder>/` and are not committed unless b01 asks.
   This file is the exception.
 
@@ -66,8 +79,11 @@ Read before writing code (both local only, not in git):
 - `python -m http.server 8000`, then open `http://localhost:8000`: run the site locally. ES
   modules don't load from `file://`.
 - `deno fmt`: fix formatting.
-- `deno task check`: format check, lint, type check and all tests. Must pass before every
-  commit.
+- `deno task check`: format check, lint, type check, all Deno tests and then `deno task e2e`.
+  Must pass before every commit.
+- `deno task e2e`: ruff, mypy and the Playwright tests in `tests/e2e/`.
+- `uv run ruff format tests/e2e`: fix Python formatting.
+- `uv run playwright install chromium`: first time only, downloads the browser.
 - `deno task test`: tests only. It runs with `--unstable-unsafe-proto` so that `obj["__proto__"]`
   behaves as it does in a browser. Without it, the `__proto__` tests can't fail.
 - `deno task fixture`: rebuild `tests/fixtures/sample-anon.lua` from `.local/Syndicator.lua`.

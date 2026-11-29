@@ -23,9 +23,10 @@ WoW only writes this file when you log out or type `/reload`. Do one of those be
 
 ## Development
 
-You need Python 3 and [Deno](https://deno.com).
+You need Python 3, [uv](https://docs.astral.sh/uv/) and [Deno](https://deno.com).
 
 - Run the site: `python -m http.server 8000`, then open http://localhost:8000
+- Once, to get the browser for the end-to-end tests: `uv run playwright install chromium`
 - Run all checks and tests: `deno task check`
 
 Not affiliated with Blizzard Entertainment or Wowhead. License: GPL-3.0.

@@ -6,3 +6,10 @@
 # CLAUDE.md is the exception: it is the agent config for this repo.
 .claude/*
 !.claude/CLAUDE.md
+
+# Python tooling for the end-to-end tests.
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
