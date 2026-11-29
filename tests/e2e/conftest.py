@@ -17,6 +17,12 @@ from playwright.sync_api import Page, expect
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests/fixtures/sample-anon.lua"
 FIXTURE_SUMMARY = "4 characters · 1 guild · 210 item stacks · 103g 40s 32c"
+# Text from the file that looks like HTML, in an item name, a bank tab name and mail.
+TAGGED_LINK = "|cnIQ2:|Hitem:1::::::::|h[<i>x</i>]|h|r"
+TAGGED = f"""SYNDICATOR_DATA = {{ Characters = {{ ["<b>n</b>-R"] = {{
+  bags = {{ {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }},
+  bankTabs = {{ {{ name = "<u>t</u>", slots = {{ {{}} }} }} }},
+  mail = {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }} }} }}"""
 
 
 def fixture_text() -> str:
@@ -28,6 +34,14 @@ def import_fixture(page: Page) -> None:
     """Imports the fixture through the file picker and waits until it is shown."""
     page.set_input_files("#file-input", FIXTURE)
     expect(page.locator("#summary")).to_have_text(FIXTURE_SUMMARY)
+
+
+def open_alpha(page: Page) -> None:
+    """Imports the fixture and opens Alpha's page from its card on the Overview."""
+    page.goto("/")
+    import_fixture(page)
+    page.locator(".character .name a", has_text="Alpha Test").click()
+    expect(page.locator("#character")).to_be_visible()
 
 
 def paste_and_import(page: Page, text: str) -> None:

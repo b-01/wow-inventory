@@ -3,7 +3,7 @@
 import re
 from datetime import UTC, datetime
 
-from conftest import import_fixture, paste_and_import
+from conftest import TAGGED, import_fixture, open_alpha, paste_and_import
 from playwright.sync_api import Page, expect
 
 ALPHA = "/#/char/Alpha%20Test-Testrealm"
@@ -19,23 +19,10 @@ ALPHA_BAGS = [
     "Reagent Bag 7/8",
     "Keyring 2/4",
 ]
-TAGGED_LINK = "|cnIQ2:|Hitem:1::::::::|h[<i>x</i>]|h|r"
-TAGGED = f"""SYNDICATOR_DATA = {{ Characters = {{ ["<b>n</b>-R"] = {{
-  bags = {{ {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }},
-  bankTabs = {{ {{ name = "<u>t</u>", slots = {{ {{}} }} }} }},
-  mail = {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }} }} }}"""
 ODD_ITEMS = """SYNDICATOR_DATA = { Characters = { ["Odd-R"] = {
   bags = { { { itemID = 1, itemCount = 1 },
              { itemID = 2, itemCount = 3, quality = 9, itemLink = "|h[]|h" } } },
   mail = { { itemID = 3, itemCount = 1 } } } } }"""
-
-
-def open_alpha(page: Page) -> None:
-    """Imports the fixture and opens Alpha's page from its card on the Overview."""
-    page.goto("/")
-    import_fixture(page)
-    page.locator(".character .name a", has_text="Alpha Test").click()
-    expect(page.locator("#character")).to_be_visible()
 
 
 def group_headers(page: Page) -> list[str]:

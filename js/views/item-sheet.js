@@ -1,0 +1,60 @@
+// The item sheet (spec §6.5): a dialog with the item's name and quality, how many are in the
+// slot that was clicked, where the account has it, and a link to Wowhead. Every text from the
+// file goes in with textContent only. <dialog> closes on Escape and gives the focus back to the
+// tile that opened it by itself.
+
+import { byId, element, withClass } from "../dom.js";
+import { qualityName } from "../items.js";
+import { itemPageUrl } from "../wowhead.js";
+import { itemTile } from "./slots.js";
+
+/** @typedef {import("../types.js").Item} Item */
+/** @typedef {import("../search.js").Place} Place */
+
+/**
+ * Fills `#item-sheet` for the item and opens it.
+ * @param {Item} item the item in the slot that was clicked
+ * @param {{ total: number, places: Place[] }} where from itemPlaces
+ */
+export function openItemSheet(item, where) {
+  const sheet = byId("item-sheet", HTMLDialogElement);
+
+  const name = withClass(element("h2", item.name), "item-name");
+  name.id = "item-sheet-name";
+  if (item.quality !== undefined) name.dataset.quality = String(item.quality);
+  /** @type {HTMLElement[]} */
+  const children = [itemTile(item), name];
+  const quality = qualityName(item.quality);
+  if (quality !== "") children.push(withClass(element("p", quality), "quality"));
+
+  const places = withClass(element("ul"), "places");
+  places.append(
+    ...where.places.map(({ owner, place, count }) =>
+      element("li", `${owner} · ${place}: ${count}`)
+    ),
+  );
+  const wowhead = withClass(element("a", "Open on Wowhead"), "wowhead");
+  wowhead.href = itemPageUrl(item.itemId);
+  wowhead.target = "_blank";
+  wowhead.rel = "noopener";
+  const close = element("form");
+  close.method = "dialog";
+  close.append(element("button", "Close"));
+
+  children.push(
+    withClass(element("p", `In this slot: ${item.count}`), "slot-count"),
+    withClass(element("p", `On the account: ${where.total}`), "total"),
+    places,
+    wowhead,
+    close,
+  );
+  sheet.replaceChildren(...children);
+  if (!sheet.open) sheet.showModal();
+}
+
+/** Closes and empties the sheet, so nothing from an old file stays on the page. */
+export function clearItemSheet() {
+  const sheet = byId("item-sheet", HTMLDialogElement);
+  sheet.close();
+  sheet.replaceChildren();
+}

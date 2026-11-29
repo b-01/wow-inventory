@@ -10,6 +10,8 @@ import { normaliseSettings } from "./settings.js";
 import { summarise } from "./snapshot.js";
 import { clearOverview, overviewModel, renderOverview } from "./views/overview.js";
 import { clearCharacter, renderCharacter } from "./views/character.js";
+import { clearItemSheet, openItemSheet } from "./views/item-sheet.js";
+import { itemPlaces } from "./search.js";
 import {
   clearItemCache,
   deleteAllData,
@@ -66,6 +68,7 @@ function render() {
   if (current === null) {
     clearOverview();
     clearCharacter();
+    clearItemSheet();
   } else if (page === "overview") {
     const sort = route.page === "overview" ? route.sort : "gold";
     renderOverview(overviewModel(current, settings, sort), sort);
@@ -185,7 +188,9 @@ function changeSettings(change) {
 
 /** @type {import("./views/character.js").CharacterActions} */
 const characterActions = {
-  onOpen: () => {},
+  onOpen: (item) => {
+    if (current !== null) openItemSheet(item, itemPlaces(current, settings, item.itemId));
+  },
   onBagView: (view) => changeSettings({ bagView: view }),
 };
 

@@ -32,6 +32,21 @@ export function slotElement(item, onOpen) {
 }
 
 /**
+ * A tile that looks like a slot but isn't a button, for the item sheet. Screen readers skip it,
+ * because the sheet says the name and count in words.
+ * @param {Item} item
+ * @returns {HTMLSpanElement}
+ */
+export function itemTile(item) {
+  const tile = element("span");
+  tile.className = "slot";
+  if (item.quality !== undefined) tile.dataset.quality = String(item.quality);
+  tile.setAttribute("aria-hidden", "true");
+  tile.append(...tileFace(item));
+  return tile;
+}
+
+/**
  * @param {(Item | null)[]} slots
  * @param {(item: Item) => void} onOpen
  * @returns {HTMLDivElement} `<div class="slots">` with one tile per slot, in order
