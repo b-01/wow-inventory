@@ -270,3 +270,18 @@ def test_guild_bank_items_are_found(page: Page) -> None:
     page.locator(".result summary").click()
     expect(page.locator(".result .places li")).to_have_text(["G · Guild bank: Mats: 20"])
     expect(chip(page, "Places", "Guild bank")).to_be_visible()
+
+
+def test_an_emptied_box_on_another_page_opens_nothing(page: Page) -> None:
+    """Typing a letter and deleting it, or Enter in an empty box, leaves the page alone."""
+    start_with_fixture(page)
+    entries = page.evaluate("history.length")
+    box = page.locator("#search-box")
+    box.press_sequentially("x")
+    box.press("Backspace")
+    page.wait_for_timeout(300)  # longer than the 150 ms wait
+    box.press("Enter")
+    page.wait_for_timeout(300)
+    expect(page).to_have_url(re.compile(r"#/$"))
+    expect(page.locator("#overview")).to_be_visible()
+    assert page.evaluate("history.length") == entries

@@ -272,7 +272,11 @@ function showTypedSearch() {
   cancelTyping();
   const route = parseRoute(location.hash);
   if (route.page === "search") replaceSearch({ ...route.search, query: searchBox.value });
-  else location.hash = searchHref({ ...EMPTY_SEARCH, query: searchBox.value });
+  // From another page, an empty box opens nothing: the person typed and deleted again, or
+  // pressed Enter without typing.
+  else if (searchBox.value.trim() !== "") {
+    location.hash = searchHref({ ...EMPTY_SEARCH, query: searchBox.value });
+  }
 }
 
 /**
