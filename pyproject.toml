@@ -9,6 +9,8 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests/e2e"]
+markers = ["live: talks to the real Wowhead"]
+addopts = "-m 'not live'"
 
 [tool.ruff]
 line-length = 100

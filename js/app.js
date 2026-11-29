@@ -19,7 +19,7 @@ import {
 } from "./views/item-sheet.js";
 import { clearSearch, renderSearch } from "./views/search-view.js";
 import { showIcons } from "./views/slots.js";
-import { createItemInfoLoader } from "./wowhead.js";
+import { createItemInfoLoader, TOOLTIP_SCRIPT_URL, TOOLTIP_SETTINGS } from "./wowhead.js";
 import { EMPTY_SEARCH, itemPlaces, searchChips, searchItems } from "./search.js";
 import {
   clearItemCache,
@@ -90,6 +90,24 @@ function iconOf(itemId) {
   return settings.wowhead ? itemInfo.info(itemId)?.icon : undefined;
 }
 
+/** Set once Wowhead's tooltip script is on the page. A loaded script can't be removed again. */
+let tooltipScriptAdded = false;
+
+/**
+ * Adds Wowhead's tooltip script, once, on a device with a mouse and while Wowhead is on. Phones
+ * don't get it: they have no hover, and a tap opens the item sheet (spec §6.5).
+ */
+function addTooltipScript() {
+  if (tooltipScriptAdded || !settings.wowhead) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  tooltipScriptAdded = true;
+  // The script reads its settings from window.whTooltips when it starts.
+  Object.assign(window, { whTooltips: { ...TOOLTIP_SETTINGS } });
+  const script = document.createElement("script");
+  script.src = TOOLTIP_SCRIPT_URL;
+  document.head.append(script);
+}
+
 /**
  * Puts the known icons on the tiles in `root` and asks Wowhead about the items still without
  * one. Only what is shown is asked for (spec §6.10).
@@ -142,7 +160,10 @@ function render() {
     const results = searchItems(current, settings, route.search);
     renderSearch(route.search, results, searchChips(current, settings), searchActions);
   }
-  if (current !== null) loadIcons(byId(page, HTMLElement));
+  if (current !== null) {
+    loadIcons(byId(page, HTMLElement));
+    addTooltipScript();
+  }
   // The box shows the search's query, and is empty on every other page. While typing waits, the
   // box is newer than the address and is left alone. Setting the same text again would move the
   // caret, so the box is only set when its text differs.

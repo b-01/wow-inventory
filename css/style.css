@@ -417,6 +417,14 @@ textarea {
   font-size: 0.8125rem;
   font-weight: bold;
   line-height: 1;
+  /* A tile that is a link looks like the others. Quality colours come later and win. */
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* Like a button's hover. :where() keeps it weaker than the quality borders, as for buttons. */
+:where(a.slot):hover {
+  border-color: var(--accent);
 }
 
 .slot.empty,

@@ -77,7 +77,7 @@ def test_a_worn_item_opens_the_sheet(page: Page) -> None:
 def test_nothing_worn_and_odd_items_still_show(page: Page) -> None:
     open_equipped(page, BARE)
     expect(page.locator("#paper-doll .placeholder")).to_have_count(19)
-    expect(page.locator("#paper-doll button")).to_have_count(0)
+    expect(page.locator("#paper-doll [role=button]")).to_have_count(0)
     expect(page.locator(".doll-centre p")).to_have_text(["Bare"])
     expect(page.locator('#character [aria-label*="undefined"]')).to_have_count(0)
 
@@ -92,7 +92,7 @@ def test_nothing_worn_and_odd_items_still_show(page: Page) -> None:
 
 def test_tab_goes_down_the_left_then_the_right_then_the_weapons(page: Page) -> None:
     open_equipped(page, FULL)
-    expect(page.locator("#paper-doll button")).to_have_count(19)
+    expect(page.locator("#paper-doll [role=button]")).to_have_count(19)
     page.locator('[data-slot="1"] .slot').focus()
     order: list[str] = []
     for _ in range(19):

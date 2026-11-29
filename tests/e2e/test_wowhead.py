@@ -1,18 +1,29 @@
-"""Wowhead (spec §6.10): icons on tiles from the item data, the item cache and the setting.
+"""Wowhead (spec §6.10): icons on tiles from the item data, the item cache, the setting, and
+tiles as links for Wowhead's tooltip script.
 
 Wowhead is blocked in every test; serve_wowhead replays real answers saved from Wowhead.
+test_wowhead_live.py checks the real Wowhead.
 """
 
 import json
 from collections.abc import Callable, Iterator
+from typing import Any
 
 import pytest
-from conftest import ICONS, ITEM_DATA, WOWHEAD_ANSWERS, import_fixture, serve_wowhead
-from playwright.sync_api import Page, Route, expect
+from conftest import (
+    ICONS,
+    ITEM_DATA,
+    WOWHEAD_ANSWERS,
+    block_wowhead,
+    import_fixture,
+    serve_wowhead,
+)
+from playwright.sync_api import Browser, Page, Route, expect
 
 ALPHA = "/#/char/Alpha%20Test-Testrealm"
 BRAVO = "/#/char/Bravo%20Test-Testrealm"
 LINEN_ICON = "https://wow.zamimg.com/images/wow/icons/medium/inv_fabric_linen_01.jpg"
+TOOLTIP_SCRIPT = 'script[src="https://wow.zamimg.com/js/tooltips.js"]'
 
 
 @pytest.fixture(autouse=True)
@@ -218,3 +229,72 @@ def test_turning_wowhead_off_stops_waiting_requests(page: Page) -> None:
     answer_held(held)
     page.wait_for_timeout(300)
     assert len(held) == 6
+
+
+def test_tiles_are_links_to_wowhead(page: Page) -> None:
+    start(page)
+    open_tab(page, ALPHA, "bags")
+    tile = page.locator('#character [data-item-id="6948"]').first
+    expect(tile).to_have_attribute("role", "button")
+    expect(tile).to_have_attribute("href", "https://www.wowhead.com/forever/item=6948")
+
+
+def test_tiles_open_the_sheet_by_click_enter_and_space(page: Page) -> None:
+    start(page)
+    open_tab(page, ALPHA, "bags")
+    url = page.url
+    tile = page.locator('#character [data-item-id="6948"]').first
+    sheet = page.locator("#item-sheet")
+    for key in ("click", "Enter", "Space"):
+        if key == "click":
+            tile.click()
+        else:
+            tile.focus()
+            page.keyboard.press(key)
+        expect(sheet).to_be_visible()
+        assert page.url == url, key
+        page.keyboard.press("Escape")
+        expect(sheet).to_be_hidden()
+        expect(tile).to_be_focused()
+
+
+def test_the_tooltip_script_loads_on_a_pc(page: Page) -> None:
+    page.goto("/")
+    expect(page.locator("#import")).to_be_visible()
+    expect(page.locator(TOOLTIP_SCRIPT)).to_have_count(0)
+    import_fixture(page)
+    expect(page.locator(TOOLTIP_SCRIPT)).to_have_count(1)
+    assert page.evaluate("window.whTooltips") == {
+        "colorLinks": False,
+        "iconizeLinks": False,
+        "renameLinks": False,
+    }
+
+    page.goto("/#/settings")
+    page.uncheck("#setting-wowhead")
+    page.reload()
+    expect(page.locator("#settings")).to_be_visible()
+    expect(page.locator(TOOLTIP_SCRIPT)).to_have_count(0)
+
+
+def test_no_tooltip_script_on_a_phone(
+    browser: Browser, browser_context_args: dict[str, Any]
+) -> None:
+    context = browser.new_context(
+        **browser_context_args,
+        viewport={"width": 360, "height": 740},
+        is_mobile=True,
+        has_touch=True,
+    )
+    try:
+        block_wowhead(context)
+        phone = context.new_page()
+        phone.goto("/")
+        import_fixture(phone)
+        expect(phone.locator("#overview")).to_be_visible()
+        expect(phone.locator(TOOLTIP_SCRIPT)).to_have_count(0)
+        open_tab(phone, ALPHA, "bags")
+        phone.locator("#character .slot[data-item-id]").first.tap()
+        expect(phone.locator("#item-sheet")).to_be_visible()
+    finally:
+        context.close()

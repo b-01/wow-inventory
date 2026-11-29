@@ -5,13 +5,15 @@
 
 import { element } from "../dom.js";
 import { itemInitials } from "../items.js";
-import { iconUrl } from "../wowhead.js";
+import { iconUrl, itemPageUrl } from "../wowhead.js";
 
 /** @typedef {import("../types.js").Item} Item */
 
 /**
- * A slot with an item is a button that opens the item sheet; an empty slot is a dimmed square
- * that screen readers skip.
+ * A slot with an item works as a button that opens the item sheet; an empty slot is a dimmed
+ * square that screen readers skip. The button is a link to the item's Wowhead page, because
+ * Wowhead's tooltip script only shows tooltips on links (spec §6.10). A click, Enter or Space
+ * opens the sheet and stays on the site; a middle-click opens Wowhead in a new tab.
  * @param {Item | null} item
  * @param {(item: Item) => void} onOpen
  * @returns {HTMLElement}
@@ -23,15 +25,26 @@ export function slotElement(item, onOpen) {
     empty.setAttribute("aria-hidden", "true");
     return empty;
   }
-  const button = element("button");
-  button.type = "button";
-  button.className = "slot";
-  button.dataset.itemId = String(item.itemId);
-  if (item.quality !== undefined) button.dataset.quality = String(item.quality);
-  button.setAttribute("aria-label", `${item.count}× ${item.name}`);
-  button.append(...tileFace(item));
-  button.addEventListener("click", () => onOpen(item));
-  return button;
+  const link = element("a");
+  link.className = "slot";
+  link.href = itemPageUrl(item.itemId);
+  link.setAttribute("role", "button");
+  link.dataset.itemId = String(item.itemId);
+  if (item.quality !== undefined) link.dataset.quality = String(item.quality);
+  link.setAttribute("aria-label", `${item.count}× ${item.name}`);
+  link.append(...tileFace(item));
+  // Enter on a link already gives a click.
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    onOpen(item);
+  });
+  link.addEventListener("keydown", (event) => {
+    if (event.key !== " ") return;
+    // Space would scroll the page.
+    event.preventDefault();
+    onOpen(item);
+  });
+  return link;
 }
 
 /**
