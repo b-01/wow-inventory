@@ -11,6 +11,7 @@ from playwright.sync_api import Browser, Page, expect
 STILL_FULL_TEXT = (
     "Storage is still full. The data is shown, but it will be gone when you close the page."
 )
+NOT_SAVED_TEXT = "The data is shown, but it isn't saved yet."
 UNREADABLE_TEXT = (
     "Your saved data can't be read by this version of the site. Import the file again."
 )
@@ -87,9 +88,11 @@ def test_storage_full_offers_to_clear_the_item_cache(page: Page) -> None:
     import_fixture(page)
     expect(page.locator("#storage-full")).to_be_visible()
     expect(page.locator("#storage-full")).to_contain_text("Storage full: clear the item cache?")
+    expect(page.locator("#notice")).to_have_text(NOT_SAVED_TEXT)
 
     page.click("#clear-cache")
     expect(page.locator("#storage-full")).to_be_hidden()
+    expect(page.locator("#notice")).to_have_text("")
     assert stored(page, "fiv.snapshot.v1") is not None
     assert stored(page, "fiv.items.v1") is None
 

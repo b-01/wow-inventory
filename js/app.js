@@ -18,6 +18,7 @@ import {
 
 const NO_STORAGE_MESSAGE =
   "This browser doesn't let the site save data. Imports still work, but are gone when you close the page.";
+const NOT_SAVED_MESSAGE = "The data is shown, but it isn't saved yet.";
 const STILL_FULL_MESSAGE =
   "Storage is still full. The data is shown, but it will be gone when you close the page.";
 const UNREADABLE_MESSAGE =
@@ -69,8 +70,8 @@ function onImported(result) {
   storageFull.hidden = saved.ok || saved.reason !== "full";
   if (saved.ok) {
     notice.textContent = "";
-  } else if (saved.reason === "unavailable") {
-    notice.textContent = NO_STORAGE_MESSAGE;
+  } else {
+    notice.textContent = saved.reason === "full" ? NOT_SAVED_MESSAGE : NO_STORAGE_MESSAGE;
   }
 }
 
