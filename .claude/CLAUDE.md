@@ -1,0 +1,72 @@
+# Forever Inventory Viewer
+
+## Layout
+
+```
+/
+├── AGENTS.md            points other agent tools to this file
+├── README.md            short intro for people
+├── LICENSE              GPL-3.0
+├── deno.json            Deno tasks and lint, format and type-check settings
+├── deno.lock            pinned versions of the Deno test libraries
+├── js/                  the site's ES modules (loaded by the browser as they are)
+│   └── money.js         copper → "1,234g 56s 78c"
+├── tests/
+│   ├── unit/            Deno tests, one file per module
+│   ├── integration/     Deno tests that run the fixture through the whole import
+│   └── fixtures/        anonymised test data
+├── .local/              git-ignored: b01's real Syndicator.lua
+└── .claude/
+    ├── CLAUDE.md        this file (the only committed file in .claude/)
+    ├── ai-docs/         local only: the spec
+    ├── research/        local only: notes on the Syndicator file format
+    ├── plans/           local only: one implementation plan per phase
+    └── handoffs/        local only: notes for the next session
+```
+
+Later phases add `index.html`, `css/`, more files in `js/`, and `tests/e2e/` (spec §9.2).
+The throwaway Wowhead check page `poc/` lives only on branch `poc/wowhead-check` and is
+deleted in Phase 8.
+
+## What this is
+
+A static website on GitHub Pages that shows the bags, bank, gear, mail and gold of every WoW:
+Forever character. It reads the save file of the Syndicator addon, which the owner imports in
+the browser. Nothing is uploaded.
+
+Read before writing code (both local only, not in git):
+
+- the spec: `.claude/ai-docs/wow-forever-inventory-spec.md`
+- the real file format: `.claude/research/syndicator-format.md`
+
+## Rules
+
+- The site is plain HTML, CSS and JavaScript ES modules. No framework, no build step, no npm.
+  Imports are relative and end in `.js`. Deno and uv are only used for development.
+- Never use `eval`, `new Function`, or `innerHTML` with data that isn't escaped.
+- Never commit `.local/Syndicator.lua`, or anything with real character names, guild names,
+  realm names or crafter IDs (`Player-<server>-<hex>`) in it. Test data must be anonymised.
+- Everything that knows how Syndicator lays out its file (container IDs, the slot offset, key
+  names) lives in `js/syndicator.js` and nowhere else.
+- Money is always whole copper.
+- Every exported function and type gets JSDoc types. `deno check` runs with `checkJs` and
+  `strict`.
+- Error messages shown to the user use exactly the text in spec §6.1.
+- Docs written by AI go under `.claude/<subfolder>/` and are not committed unless b01 asks.
+  This file is the exception.
+
+## Commands
+
+- `python -m http.server 8000`, then open `http://localhost:8000`: run the site locally. ES
+  modules don't load from `file://`.
+- `deno fmt`: fix formatting.
+- `deno task check`: format check, lint, type check and all tests. Must pass before every
+  commit.
+- `deno task test`: tests only.
+
+## Workflow
+
+- One phase at a time (spec §11). Each phase gets a plan in `.claude/plans/`, written only after
+  b01 approved the phase before it.
+- One branch per phase. Commit as the plan says. Don't push unless b01 asks.
+- b01 reviews and approves each phase before the next one starts.
