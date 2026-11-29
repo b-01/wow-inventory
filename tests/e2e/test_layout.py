@@ -1,6 +1,6 @@
 """The look: the dark theme, and pages that fit a phone screen."""
 
-from conftest import import_fixture, open_alpha, paste_and_import
+from conftest import import_fixture, open_alpha, paste_and_import, serve_wowhead
 from playwright.sync_api import FloatRect, Page, expect
 
 PHONE_WIDTH = 360
@@ -216,3 +216,31 @@ def test_a_pressed_chip_stands_out_without_colour(page: Page) -> None:
     assert css(page, other, "border-top-color") != "rgb(212, 175, 55)"
     assert css(page, pressed, "background-color") != css(page, other, "background-color")
     assert css(page, '#search-filters [data-quality="3"]', "color") == "rgb(0, 112, 221)"
+
+
+def inside(inner: FloatRect, outer: FloatRect) -> bool:
+    return (
+        inner["x"] >= outer["x"]
+        and inner["y"] >= outer["y"]
+        and inner["x"] + inner["width"] <= outer["x"] + outer["width"]
+        and inner["y"] + inner["height"] <= outer["y"] + outer["height"]
+    )
+
+
+def test_icons_fill_their_tiles(page: Page) -> None:
+    """The icon fills the tile inside its 2 px border, and the stack count stays inside."""
+    serve_wowhead(page)
+    page.goto("/")
+    import_fixture(page)
+    for width in (1280, PHONE_WIDTH):
+        page.set_viewport_size({"width": width, "height": 740})
+        page.goto("/#/char/Bravo%20Test-Testrealm/bags")
+        tile = page.locator('#character [data-item-id="2589"]').first
+        expect(tile.locator("img.icon")).to_be_visible()
+        tile_box = tile.bounding_box()
+        icon_box = tile.locator("img.icon").bounding_box()
+        count_box = tile.locator(".count").bounding_box()
+        assert tile_box is not None and icon_box is not None and count_box is not None
+        assert inside(icon_box, tile_box), width
+        assert icon_box["width"] >= tile_box["width"] - 4, width
+        assert inside(count_box, tile_box), width

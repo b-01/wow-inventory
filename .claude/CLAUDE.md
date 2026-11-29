@@ -27,9 +27,10 @@
 │   ├── syndicator.js    Syndicator's data → Snapshot; every Syndicator-specific mapping
 │   ├── types.js         JSDoc types of the Snapshot (spec §7), no code
 │   ├── money.js         copper → "1,234g 56s 78c"
-│   ├── items.js         quality names and the initials a tile shows
+│   ├── items.js         quality names, the name of an unnamed item, and the initials a tile shows
 │   ├── search.js        where an item is, and the account-wide search
-│   ├── wowhead.js       Wowhead addresses; the only place that knows them
+│   ├── wowhead.js       Wowhead's addresses, item data, the request queue and names; the only
+│   │                    place that knows Wowhead
 │   └── views/
 │       ├── overview.js  what the Overview shows, and drawing it
 │       ├── character.js a character's bags, bank, equipped items and mail, and drawing them
@@ -40,9 +41,11 @@
 ├── tests/
 │   ├── unit/            Deno tests, one file per module
 │   ├── integration/     Deno tests that run the fixture through the whole import
-│   ├── e2e/             Python Playwright tests in headless Chromium against the served repo
+│   ├── e2e/             Python Playwright tests in headless Chromium against the served repo,
+│   │                    with Wowhead blocked; test_wowhead_live.py uses the real Wowhead
 │   └── fixtures/
-│       └── sample-anon.lua   anonymised copy of b01's real file, made by tools/
+│       ├── sample-anon.lua   anonymised copy of b01's real file, made by tools/
+│       └── wowhead/     real answers saved from Wowhead, replayed by the e2e tests
 ├── tools/
 │   └── anonymise-fixture.js  dev only: makes tests/fixtures/sample-anon.lua
 ├── .local/              git-ignored: b01's real Syndicator.lua
@@ -54,8 +57,7 @@
     └── handoffs/        local only: notes for the next session
 ```
 
-Later phases add the guild bank page (`views/guild.js`) in `js/views/`, and Wowhead icons and
-tooltips in `wowhead.js` (spec §9.2).
+A later phase adds the guild bank page (`views/guild.js`) in `js/views/` (spec §9.2).
 The Wowhead check page lives only on branch `poc/wowhead-check`, and Phase 8 deletes it.
 
 ## What this is
@@ -94,6 +96,8 @@ Read before writing code (both local only, not in git):
 - `deno task check`: format check, lint, type check, all Deno tests and then `deno task e2e`.
   Must pass before every commit.
 - `deno task e2e`: ruff, mypy and the Playwright tests in `tests/e2e/`.
+- `deno task live`: e2e tests against the real Wowhead; needs the network; not part of
+  `deno task check`.
 - `uv run ruff format tests/e2e`: fix Python formatting.
 - `uv run playwright install chromium`: first time only, downloads the browser.
 - `deno task test`: tests only. It runs with `--unstable-unsafe-proto` so that `obj["__proto__"]`
