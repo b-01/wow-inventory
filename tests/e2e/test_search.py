@@ -14,9 +14,9 @@ GUILD_LINEN = """SYNDICATOR_DATA = { Characters = { ["A-R"] = {} }, Guilds = { [
 } } } } } }"""
 
 
-def search(page: Page, text: str) -> None:
-    """Types into the search box key by key, as a person does."""
-    page.locator("#search-box").press_sequentially(text)
+def search(page: Page, text: str, delay: float = 0) -> None:
+    """Types into the search box key by key. Without a delay all keys land within one wait."""
+    page.locator("#search-box").press_sequentially(text, delay=delay)
 
 
 def result_names(page: Page) -> list[str]:
@@ -66,6 +66,9 @@ def test_typing_adds_one_history_entry(page: Page) -> None:
     start_with_fixture(page)
     search(page, "linen")
     expect(page.locator(".result .item-name")).to_have_text(LINEN)
+    # A second search on the search page replaces the address instead of adding to history.
+    search(page, " cloth")
+    expect(page.locator(".result .item-name")).to_have_text(["Linen Cloth"])
     page.go_back()
     expect(page.locator("#overview")).to_be_visible()
     expect(page.locator("#search-box")).to_have_value("")
@@ -76,7 +79,8 @@ def test_the_box_keeps_its_text_and_focus(page: Page) -> None:
     search(page, "lin")
     # "lin" is also in "Healing" and "Berylline".
     expect(page.locator(".result")).to_have_count(8)
-    search(page, "en cloth")
+    # Slower than the 150 ms wait, so the results redraw between keys, as for a person typing.
+    search(page, "en cloth", delay=200)
     expect(page.locator(".result .item-name")).to_have_text(["Linen Cloth"])
     box = page.locator("#search-box")
     expect(box).to_have_value("linen cloth")
