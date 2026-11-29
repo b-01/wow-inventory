@@ -93,7 +93,8 @@ export const ITEM_REQUEST_TIMEOUT_MS = 10_000;
 /**
  * @typedef {object} ItemInfoLoader
  * @property {(itemIds: number[]) => void} request asks Wowhead for the items that aren't cached,
- *   waiting, under way or failed in this page load
+ *   under way or failed in this page load. They go before the items still waiting from earlier
+ *   requests, in the given order, because they are the ones on screen now.
  * @property {(itemId: number) => ItemInfo | undefined} info
  * @property {() => void} clear empties the cache, forgets failed and waiting items, and drops
  *   answers that arrive later
@@ -162,11 +163,18 @@ export function createItemInfoLoader({ cache, fetch, timeoutMs, now, onLoaded, o
 
   return {
     request(itemIds) {
+      /** @type {number[]} */
+      const first = [];
       for (const itemId of itemIds) {
-        if (cache.has(itemId) || asked.has(itemId)) continue;
+        if (cache.has(itemId)) continue;
+        // An item still waiting moves up. One that is under way or failed isn't asked again.
+        const at = waiting.indexOf(itemId);
+        if (at !== -1) waiting.splice(at, 1);
+        else if (asked.has(itemId)) continue;
         asked.add(itemId);
-        waiting.push(itemId);
+        first.push(itemId);
       }
+      waiting.unshift(...first);
       startWaiting();
     },
     info: (itemId) => cache.get(itemId),

@@ -226,6 +226,30 @@ Deno.test("clear drops waiting items and answers that arrive after it", async ()
   assertEquals(fake.asked, urls([1, 2, 3, 4, 5, 6]));
 });
 
+Deno.test("the loader asks for the newest request first", async () => {
+  const fake = fakeFetch();
+  const { loader } = loaderFor(fake);
+  loader.request([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assertEquals(fake.asked, urls([1, 2, 3, 4, 5, 6]));
+  // 9 was waiting and goes first, 11 is new, and 2 is under way already.
+  loader.request([9, 11, 2]);
+  assertEquals(fake.asked, urls([1, 2, 3, 4, 5, 6]));
+
+  /** @param {number} itemId */
+  const answer = async (itemId) => {
+    await fake.answer(itemId, "2589");
+    await answersArrive();
+  };
+  await answer(1);
+  assertEquals(fake.asked.at(-1), itemDataUrl(9));
+  await answer(2);
+  assertEquals(fake.asked.at(-1), itemDataUrl(11));
+  await answer(3);
+  assertEquals(fake.asked.at(-1), itemDataUrl(7));
+  for (const itemId of [4, 5, 6, 9, 11, 7, 8, 10]) await answer(itemId);
+  assertEquals(fake.asked, urls([1, 2, 3, 4, 5, 6, 9, 11, 7, 8, 10]));
+});
+
 Deno.test("a request that takes too long fails and frees its slot", async () => {
   const fake = fakeFetch();
   const { loader, cache, loaded } = loaderFor(fake, new Map(), 20);
