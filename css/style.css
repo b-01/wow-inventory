@@ -227,14 +227,21 @@ textarea {
   list-style: none;
 }
 
+/* min() lets a card shrink below 15rem when large browser text makes 15rem wider than a phone. */
 #characters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
 .character {
   padding: 0.75rem;
+}
+
+/* Class, race and faction come from the file and may have no spaces to break at. */
+.character,
+#character {
+  overflow-wrap: anywhere;
 }
 
 .character p {
