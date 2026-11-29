@@ -74,3 +74,89 @@ export function isItemInfo(value) {
     typeof icon === "string" && ICON_NAME.test(icon) &&
     typeof fetchedAt === "number" && Number.isFinite(fetchedAt) && fetchedAt >= 0;
 }
+
+/** At most this many requests to Wowhead run at once (spec §6.10). */
+export const ITEM_REQUEST_LIMIT = 6;
+
+/**
+ * @typedef {object} ItemInfoLoader
+ * @property {(itemIds: number[]) => void} request asks Wowhead for the items that aren't cached,
+ *   waiting, under way or failed in this page load
+ * @property {(itemId: number) => ItemInfo | undefined} info
+ * @property {() => void} clear empties the cache, forgets failed and waiting items, and drops
+ *   answers that arrive later
+ */
+
+/**
+ * @typedef {object} ItemInfoLoaderOptions
+ * @property {Map<number, ItemInfo>} cache filled with each good answer; app.js saves it
+ * @property {(url: string) => Promise<Response>} fetch
+ * @property {() => number} now milliseconds since 1970
+ * @property {(itemId: number) => void} onLoaded runs after an item is added to the cache
+ * @property {() => void} onIdle runs whenever the last request ends and nothing waits, even if
+ *   every request failed
+ */
+
+/**
+ * A queue of requests for item data. Each item is asked for once per page load: an unknown item
+ * or a failed request isn't asked again until the page is loaded again, so an offline browser
+ * doesn't retry in a loop. Never throws.
+ * @param {ItemInfoLoaderOptions} options
+ * @returns {ItemInfoLoader}
+ */
+export function createItemInfoLoader({ cache, fetch, now, onLoaded, onIdle }) {
+  /** @type {number[]} */
+  const waiting = [];
+  /** Every item queued since the page loaded or since clear(), whatever became of it. */
+  const asked = new Set();
+  let running = 0;
+  /** Goes up with each clear(), so answers to older requests are dropped. */
+  let generation = 0;
+
+  function startWaiting() {
+    while (running < ITEM_REQUEST_LIMIT && waiting.length > 0) {
+      const itemId = /** @type {number} */ (waiting.shift());
+      running += 1;
+      load(itemId, generation).then(() => {
+        running -= 1;
+        startWaiting();
+        if (running === 0 && waiting.length === 0) onIdle();
+      });
+    }
+  }
+
+  /**
+   * @param {number} itemId
+   * @param {number} startedIn the generation the request started in
+   */
+  async function load(itemId, startedIn) {
+    try {
+      const response = await fetch(itemDataUrl(itemId));
+      if (!response.ok) return;
+      const info = readItemInfo(await response.json(), now());
+      if (info === null || startedIn !== generation) return;
+      cache.set(itemId, info);
+      onLoaded(itemId);
+    } catch {
+      // The request failed or the answer isn't JSON. The item keeps its initials.
+    }
+  }
+
+  return {
+    request(itemIds) {
+      for (const itemId of itemIds) {
+        if (cache.has(itemId) || asked.has(itemId)) continue;
+        asked.add(itemId);
+        waiting.push(itemId);
+      }
+      startWaiting();
+    },
+    info: (itemId) => cache.get(itemId),
+    clear() {
+      cache.clear();
+      asked.clear();
+      waiting.length = 0;
+      generation += 1;
+    },
+  };
+}
