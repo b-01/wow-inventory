@@ -9,6 +9,7 @@ import { summarise, validateSnapshot } from "../../js/snapshot.js";
 import { importText } from "../../js/import-export.js";
 import { overviewModel } from "../../js/views/overview.js";
 import { DEFAULT_SETTINGS } from "../../js/settings.js";
+import { itemPlaces } from "../../js/search.js";
 
 /** @typedef {import("../../js/types.js").Character} Character */
 /** @typedef {import("../../js/types.js").Container} Container */
@@ -183,6 +184,16 @@ Deno.test("fixture: overview", () => {
   assertEquals(alpha.bags, { used: 44, total: 74 });
   assertEquals(alpha.bank, { used: 55, total: 58 });
   assertStrictEquals(delta.bank, null);
+});
+
+Deno.test("fixture: where Heavy Leather is", () => {
+  assertEquals(itemPlaces(snapshot, DEFAULT_SETTINGS, 4234), {
+    total: 55,
+    places: [
+      { owner: "Alpha Test", place: "Mail", count: 8 },
+      { owner: "Bravo Test", place: "Bags", count: 47 },
+    ],
+  });
 });
 
 Deno.test("fixture: every crafter ID is the fake one", () => {
