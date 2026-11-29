@@ -26,6 +26,11 @@ TAGGED = f"""SYNDICATOR_DATA = {{ Characters = {{ ["<b>n</b>-R"] = {{
   equipped = {{ [2] = {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }},
   bankTabs = {{ {{ name = "<u>t</u>", slots = {{ {{}} }} }} }},
   mail = {{ {{ itemID = 1, itemCount = 1, itemLink = "{TAGGED_LINK}" }} }} }} }} }}"""
+# Items without a name or quality, and with a quality the site doesn't know.
+ODD_ITEMS = """SYNDICATOR_DATA = { Characters = { ["Odd-R"] = {
+  bags = { { { itemID = 1, itemCount = 1 },
+             { itemID = 2, itemCount = 3, quality = 9, itemLink = "|h[]|h" } } },
+  mail = { { itemID = 3, itemCount = 1 } } } } }"""
 
 
 def fixture_text() -> str:

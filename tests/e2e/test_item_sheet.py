@@ -1,6 +1,8 @@
 """The item sheet: where an item is on the account, the Wowhead link, and closing it."""
 
-from conftest import TAGGED, import_fixture, open_alpha, paste_and_import
+import re
+
+from conftest import ODD_ITEMS, TAGGED, import_fixture, open_alpha, paste_and_import
 from playwright.sync_api import Page, expect
 
 # Linen Cloth in the bags, bank and mail of 12 characters: 36 places in the sheet.
@@ -61,7 +63,30 @@ def test_the_sheet_shows_item_text_as_text(page: Page) -> None:
     page.click(".character .name a")
     page.locator("#character .slot").first.click()
     expect(page.locator("#item-sheet .item-name")).to_have_text("<i>x</i>")
-    expect(page.locator("#item-sheet i")).to_have_count(0)
+    expect(page.locator("#item-sheet .places li")).to_have_text(
+        ["<b>n</b> · Bags: 1", "<b>n</b> · Equipped: 1", "<b>n</b> · Mail: 1"]
+    )
+    expect(page.locator("#item-sheet b, #item-sheet i")).to_have_count(0)
+
+
+def test_the_sheet_shows_odd_items(page: Page) -> None:
+    page.goto("/")
+    paste_and_import(page, ODD_ITEMS)
+    page.click(".character .name a")
+    sheet = page.locator("#item-sheet")
+
+    page.locator("#character .slot").first.click()
+    expect(sheet.locator(".item-name")).to_have_text("Item #1")
+    expect(sheet.locator(".item-name")).not_to_have_attribute("data-quality", re.compile(".*"))
+    expect(sheet.locator(".quality")).to_have_count(0)
+    expect(sheet).not_to_contain_text("undefined")
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
+
+    page.locator("#character .slot").nth(1).click()
+    expect(sheet.locator(".item-name")).to_have_attribute("data-quality", "9")
+    expect(sheet.locator(".quality")).to_have_count(0)
+    expect(sheet).not_to_contain_text("undefined")
 
 
 def test_delete_all_data_empties_the_sheet(page: Page) -> None:

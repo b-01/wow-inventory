@@ -3,7 +3,7 @@
 import re
 from datetime import UTC, datetime
 
-from conftest import TAGGED, import_fixture, open_alpha, paste_and_import
+from conftest import ODD_ITEMS, TAGGED, import_fixture, open_alpha, paste_and_import
 from playwright.sync_api import Page, expect
 
 ALPHA = "/#/char/Alpha%20Test-Testrealm"
@@ -19,10 +19,6 @@ ALPHA_BAGS = [
     "Reagent Bag 7/8",
     "Keyring 2/4",
 ]
-ODD_ITEMS = """SYNDICATOR_DATA = { Characters = { ["Odd-R"] = {
-  bags = { { { itemID = 1, itemCount = 1 },
-             { itemID = 2, itemCount = 3, quality = 9, itemLink = "|h[]|h" } } },
-  mail = { { itemID = 3, itemCount = 1 } } } } }"""
 
 
 def group_headers(page: Page) -> list[str]:
@@ -99,9 +95,12 @@ def test_text_from_the_file_stays_text_on_the_character_page(page: Page) -> None
     paste_and_import(page, TAGGED)
     page.click(".character .name a")
     expect(page.locator("#character .slot").first).to_have_attribute("aria-label", "1× <i>x</i>")
+    expect(page.locator("#character .guild")).to_have_text("<u>g</u>")
+    expect(page.locator("#character b, #character i, #character u")).to_have_count(0)
 
     page.locator("#character-tabs a", has_text="Bank").click()
     expect(page.locator("#character .group h3")).to_have_text(re.compile(r"^<u>t</u> "))
+    expect(page.locator("#character b, #character i, #character u")).to_have_count(0)
 
     page.locator("#character-tabs a", has_text="Mail").click()
     expect(page.locator(".mail-item .item-name")).to_have_text("<i>x</i>")
