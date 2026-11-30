@@ -17,17 +17,17 @@ import { isItemInfo } from "./wowhead.js";
 
 /** @typedef {{ ok: true } | { ok: false, reason: "full" | "unavailable" }} SaveResult */
 
-/** The normalised snapshot as JSON, never the raw Lua (spec §6.2). */
+/** The normalised snapshot as JSON, never the raw Lua. */
 export const SNAPSHOT_KEY = "fiv.snapshot.v1";
-/** The Wowhead item cache (spec §6.2). */
+/** The Wowhead item cache. */
 export const ITEM_CACHE_KEY = "fiv.items.v1";
-/** Wowhead data older than this is asked for again (spec §6.2). */
+/** Wowhead data older than this is asked for again. */
 export const ITEM_CACHE_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** An item ID as a cache key: a whole number from 1, written without leading zeros. */
 const ITEM_ID_KEY = /^[1-9][0-9]*$/;
-/** The settings (spec §6.11). "Delete all data" keeps them. */
+/** The settings. "Delete all data" keeps them. */
 export const SETTINGS_KEY = "fiv.settings.v1";
 
 /**
@@ -182,7 +182,7 @@ export function clearItemCache(storage) {
 }
 
 /**
- * Removes the snapshot and the item cache. Settings stay (spec §5.4).
+ * Removes the snapshot and the item cache. Settings stay.
  * @param {Storage | null} storage
  */
 export function deleteAllData(storage) {

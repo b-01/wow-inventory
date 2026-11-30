@@ -1,4 +1,4 @@
-// Checks that a value is a valid snapshot (spec §7) and builds the one-line summary shown after an
+// Checks that a value is a valid snapshot and builds the one-line summary shown after an
 // import. Both the import and the saved data in the browser go through validateSnapshot, so the
 // rest of the site can trust a snapshot's shape.
 
@@ -46,7 +46,7 @@ export function validateSnapshot(value) {
 
 /**
  * Builds a summary like "4 characters · 1 guild · 210 item stacks · 103g 40s 32c". The gold is
- * the characters' gold only; guild gold isn't counted (spec §6.4 default).
+ * the characters' gold only; guild gold isn't counted, as in the Overview's total by default.
  * @param {Snapshot} snapshot
  * @returns {string}
  */

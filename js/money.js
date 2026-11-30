@@ -22,8 +22,8 @@ export function moneyParts(copper) {
 
 /**
  * Formats copper as text like `1,234g 56s 78c`.
- * The thousands separator is always a comma, whatever the browser's language,
- * because the spec fixes this format.
+ * The thousands separator is always a comma, whatever the browser's language, so the
+ * money looks the same in every browser.
  * @param {number} copper
  * @returns {string}
  */

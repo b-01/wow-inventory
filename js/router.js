@@ -1,4 +1,4 @@
-// Turns the part of the address after `#` into the page to show (spec §9.3). Hash addresses work
+// Turns the part of the address after `#` into the page to show. Hash addresses work
 // on GitHub Pages without any server setup. An address the site doesn't know, for example an old
 // bookmark, opens the Overview, so there is never a blank page.
 
@@ -78,7 +78,7 @@ export function characterHref(id, tab) {
 }
 
 /**
- * The address of a search (spec §9.3), e.g. "#/search?q=linen&in=bags,mail&quality=2&sort=total".
+ * The address of a search, e.g. "#/search?q=linen&in=bags,mail&quality=2&sort=total".
  * Values that are the default are left out, so the empty search is "#/search".
  * @param {SearchRequest} request
  * @returns {string}
@@ -97,7 +97,7 @@ export function searchHref(request) {
 
 /**
  * Decides which page shows for a route. With no data, only Import and Settings have something to
- * show, so the Overview, character and search pages show the Import screen (spec §5.1). A character that
+ * show, so the Overview, character and search pages show the Import screen. A character that
  * isn't in the snapshot, or is hidden while hidden characters aren't shown, opens the Overview.
  * @param {Route} route
  * @param {Snapshot | null} snapshot

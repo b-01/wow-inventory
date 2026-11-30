@@ -1,4 +1,4 @@
-// The only place that knows Wowhead's addresses and answers (spec §3, §6.10): the item page, the
+// The only place that knows Wowhead's addresses and answers: the item page, the
 // item data, the icons and the tooltip script. Wowhead's answers are checked here before the site
 // uses them. Their `tooltip` HTML is only read here, for the item's stats, and turned into plain
 // text lines; it never goes on the page.
@@ -14,12 +14,12 @@ import { fallbackName } from "./items.js";
 
 /** @typedef {"small" | "medium" | "large"} IconSize */
 
-/** Wowhead's tooltip script. It shows Forever tooltips on links to the item page (spec §6.10). */
+/** Wowhead's tooltip script. It shows Forever tooltips on links to the item page. */
 export const TOOLTIP_SCRIPT_URL = "https://wow.zamimg.com/js/tooltips.js";
 
 /**
  * Set as `window.whTooltips` before the script loads, so it leaves the tiles' colours, icons and
- * text alone (spec §6.10).
+ * text alone.
  */
 export const TOOLTIP_SETTINGS = Object.freeze(
   /** @type {const} */ ({ colorLinks: false, iconizeLinks: false, renameLinks: false }),
@@ -37,7 +37,7 @@ export function itemPageUrl(itemId) {
 }
 
 /**
- * `dataEnv=16` is Forever (spec §3).
+ * `dataEnv=16` is Forever. Items that exist only in Forever are only found with it.
  * @param {number} itemId
  * @returns {string} where Wowhead answers with the item's name, quality and icon as JSON
  */
@@ -61,7 +61,7 @@ export function itemVariantParams(variant) {
 
 /**
  * The item data address with the enchant and bonus IDs added, so that Wowhead's tooltip has the
- * stats of this copy of the item: a random suffix's stats and the enchant (spec §6.10). Without
+ * stats of this copy of the item: a random suffix's stats and the enchant. Without
  * them it is the same address as itemDataUrl.
  * @param {number} itemId
  * @param {ItemVariant} variant
@@ -193,7 +193,7 @@ async function fetchAnswer(url, fetch, timeoutMs) {
   }
 }
 
-/** At most this many requests to Wowhead run at once (spec §6.10). */
+/** At most this many requests to Wowhead run at once. */
 export const ITEM_REQUEST_LIMIT = 6;
 
 /**
@@ -327,7 +327,7 @@ export function createItemStatsLoader({ fetch, timeoutMs }) {
 }
 
 /**
- * A copy of the snapshot where Wowhead fills in what the file doesn't have (spec §6.10, §12 #8):
+ * A copy of the snapshot where Wowhead fills in what the file doesn't have:
  * an item still named "Item #<id>" takes Wowhead's name, and an item without a quality takes
  * Wowhead's quality. Everything else stays as the file has it, and the snapshot itself is left
  * unchanged.

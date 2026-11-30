@@ -1,4 +1,4 @@
-// The Equipped tab (spec §6.6): a paper doll like the in-game character frame. paperDollModel
+// The Equipped tab: a paper doll like the in-game character frame. paperDollModel
 // works out which item goes in which slot and needs no page, so Deno can test it.
 // renderPaperDoll draws the doll, and puts every text from the file in with textContent only.
 

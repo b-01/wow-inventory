@@ -1,4 +1,4 @@
-// Finds where items are on the account (spec §6.9): which character or guild has them, in which
+// Finds where items are on the account: which character or guild has them, in which
 // place, and how many. The item sheet uses itemPlaces for one item; the search page uses
 // searchItems and searchChips. All three walk the account the same way, so the sheet and the
 // search always agree.
@@ -17,7 +17,7 @@ import { qualityName } from "./items.js";
 /** @typedef {"name" | "total"} ResultSort */
 
 /**
- * Everything the search page shows results for. The address holds it (spec §9.3).
+ * Everything the search page shows results for. The address holds it.
  * @typedef {object} SearchRequest
  * @property {string} query as typed; matching trims it
  * @property {PlaceKind[]} kinds only places of these kinds; none means every place

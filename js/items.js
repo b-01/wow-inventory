@@ -1,6 +1,5 @@
-// Small helpers about items that several pages share: the name of an item quality (spec §7), the
-// name of an item the file left unnamed, and the initials a tile shows without Wowhead's icon
-// (spec §6.10).
+// Small helpers about items that several pages share: the name of an item quality, the name of an
+// item the file left unnamed, and the initials a tile shows without Wowhead's icon.
 
 const QUALITY_NAMES = [
   "Poor",
@@ -22,7 +21,8 @@ export function qualityName(quality) {
 }
 
 /**
- * The name of an item whose link has no name (spec §12 #8). Wowhead's name replaces it when known.
+ * The name of an item whose link has no name, because the game hadn't loaded the item yet when it
+ * wrote the file. Wowhead's name replaces it when known.
  * @param {number} itemId
  * @returns {string} e.g. "Item #2589"
  */

@@ -1,4 +1,4 @@
-// A character's page (spec §6.5–6.7): the bags, the bank, the equipped items and the mail. The
+// A character's page: the bags, the bank, the equipped items and the mail. The
 // paper doll of the Equipped tab is in paperdoll.js. slotGroups, timeLeft and guildName work out
 // what to show and need no page, so Deno can test them. renderCharacter draws the page, and puts
 // every text from the file in with textContent only.

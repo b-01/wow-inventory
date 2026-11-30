@@ -17,8 +17,9 @@ export function byId(id, type) {
 }
 
 /**
- * True with `?debug=1` in the address. Only then does the debug panel show (spec §6.1), and an
- * import stays on the Import screen so the panel can be read.
+ * True with `?debug=1` in the address. Only then does the debug panel show, with the keys of the
+ * file the import didn't recognise, and an import stays on the Import screen so the panel can be
+ * read.
  * @returns {boolean}
  */
 export function isDebugMode() {
@@ -27,7 +28,7 @@ export function isDebugMode() {
 
 /**
  * Builds money for the page: one `<span class="coin" data-unit="g|s|c">` per part, so CSS can give
- * each coin its colour (spec §6.4). The text equals formatMoney(copper).
+ * each coin its colour. The text equals formatMoney(copper).
  * @param {number} copper
  * @returns {HTMLSpanElement}
  */

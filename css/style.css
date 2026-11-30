@@ -1,4 +1,4 @@
-/* The WoW-like dark theme (spec §10). Colours live in the custom properties on :root. */
+/* The WoW-like dark theme. Colours live in the custom properties on :root. */
 
 :root {
   color-scheme: dark;
@@ -17,7 +17,7 @@
   /* Space between the screen edge and the content. */
   --gutter: 1rem;
   --content-width: 64rem;
-  /* Item quality colours (spec §7): 0 Poor … 7 Heirloom. */
+  /* Item quality colours as in the game: 0 Poor … 7 Heirloom. */
   --q0: #9d9d9d;
   --q1: #ffffff;
   --q2: #1eff00;
@@ -26,7 +26,7 @@
   --q5: #ff8000;
   --q6: #e6cc80;
   --q7: #00ccff;
-  /* Slot tile size (spec §10). */
+  /* Slot tile size. */
   --slot: 40px;
 }
 
@@ -44,7 +44,7 @@ body {
   line-height: 1.5;
 }
 
-/* No web font: spec §9.5 allows network requests only to Wowhead. */
+/* No web font: the site sends requests to Wowhead and nowhere else. */
 h1,
 h2,
 h3 {
@@ -276,7 +276,7 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-/* Class colours (spec §7). An unknown class keeps the normal text colour. */
+/* Class colours as in the game. An unknown class keeps the normal text colour. */
 .name[data-class="DRUID"],
 .doll-name[data-class="DRUID"] {
   color: #ff7c0a;
@@ -535,7 +535,7 @@ a.slot {
   border-color: var(--q7);
 }
 
-/* Search (spec §6.9): chips in wrapping rows, then the results. */
+/* Search: chips in wrapping rows, then the results. */
 #search-filters .chips {
   display: flex;
   flex-wrap: wrap;
@@ -637,7 +637,7 @@ a.slot {
   color: var(--text-dim);
 }
 
-/* Paper doll (spec §6.6): a column of slots on each side with the character between them, and
+/* Paper doll: a column of slots on each side with the character between them, and
    the weapons in a row below. On a phone it keeps this shape; only --slot gets smaller. */
 #paper-doll {
   display: grid;
