@@ -1,0 +1,7 @@
+{
+  "name": "Knucklebound Thimble",
+  "quality": 3,
+  "icon": "inv_jewelry_ring_01",
+  "tooltip": "<table><tr><td><!--nstart--><b class=\"q3\">Knucklebound Thimble</b><!--nend--><!--ndstart--><!--ndend--><span class=\"q\"><br>Item Level <!--ilvl-->38</span><!--bo--><br>Binds when picked up<!--ue--><!--ue--><table width=\"100%\"><tr><td>Finger</td><th><!--scstart4:-2--><span class=\"q1\"></span><!--scend--></th></tr></table><!--rf--><span><!--stat7-->+8 Stamina</span><br><span><!--stat50-->+50 Armor</span><!--ebstats--><br><span class=\"q2\">Restores +<!--rtg46-->9 health per 5 sec.</span><!--egstats--><!--eistats--><!--nameDescStats--><!--rs--><!--e--><!--ps--></td></tr></table><table><tr><td><!--rr--><!--itemEffects:0--><!--pvpEquip--><!--pvpEquip--><div class=\"whtt-sellprice\">Sell Price: <span class=\"moneysilver\">43</span> <span class=\"moneycopper\">99</span></div></td></tr></table>",
+  "spells": []
+}

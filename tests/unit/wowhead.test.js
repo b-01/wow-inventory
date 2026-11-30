@@ -1,11 +1,14 @@
 import { assertEquals } from "@std/assert";
 import {
   createItemInfoLoader,
+  createItemStatsLoader,
   iconUrl,
   isItemInfo,
   itemDataUrl,
   itemPageUrl,
+  itemStatsUrl,
   readItemInfo,
+  readItemStats,
   TOOLTIP_SCRIPT_URL,
   withWowheadNames,
 } from "../../js/wowhead.js";
@@ -344,4 +347,150 @@ Deno.test("withWowheadNames covers the bank, equipped items and guild tabs", () 
   assertEquals(named.characters[0].bank?.[0].slots, [linen]);
   assertEquals(named.characters[0].equipped, { 1: linen });
   assertEquals(named.guilds[0].tabs[0].slots, [linen]);
+});
+
+Deno.test("itemStatsUrl adds the bonus IDs and the enchant to the item data address", () => {
+  assertEquals(itemStatsUrl(2589, { bonusIds: [] }), itemDataUrl(2589));
+  assertEquals(
+    itemStatsUrl(15172, { bonusIds: [12752] }),
+    "https://nether.wowhead.com/tooltip/item/15172?dataEnv=16&locale=0&bonus=12752",
+  );
+  assertEquals(
+    itemStatsUrl(5739, { enchantId: 8487, bonusIds: [] }),
+    "https://nether.wowhead.com/tooltip/item/5739?dataEnv=16&locale=0&ench=8487",
+  );
+  assertEquals(
+    itemStatsUrl(1, { enchantId: 963, bonusIds: [10, 20] }),
+    "https://nether.wowhead.com/tooltip/item/1?dataEnv=16&locale=0&bonus=10:20&ench=963",
+  );
+});
+
+Deno.test("readItemStats reads armor and stats", async () => {
+  assertEquals(readItemStats(await savedAnswer("252455")), [
+    "84 Armor",
+    "+12 Strength",
+    "+13 Stamina",
+  ]);
+});
+
+Deno.test("readItemStats reads a weapon's damage and speed", async () => {
+  assertEquals(readItemStats(await savedAnswer("7723")), [
+    "105 - 159 Damage",
+    "Speed 3.40",
+    "(38.82 damage per second)",
+    "+8 Strength",
+    "+14 Stamina",
+    "+16 Intellect",
+  ]);
+});
+
+Deno.test("readItemStats reads the stats of a random suffix and an enchant", async () => {
+  assertEquals(readItemStats(await savedAnswer("15172-bonus-12752")), [
+    "55 Armor",
+    "+4 Strength",
+    "+5 Agility",
+    "+8 Stamina",
+  ]);
+  assertEquals(readItemStats(await savedAnswer("5739-ench-8487")), [
+    "106 Armor",
+    "+7 Strength",
+    "+8 Agility",
+    "+8 Stamina",
+    "Stamina +4 and Armor +32",
+  ]);
+});
+
+Deno.test("readItemStats reads green bonuses and Equip lines", async () => {
+  assertEquals(readItemStats(await savedAnswer("276899")), [
+    "+8 Stamina",
+    "+50 Armor",
+    "Restores +9 health per 5 sec.",
+  ]);
+  assertEquals(readItemStats(await savedAnswer("11287")), [
+    "12 - 22 Arcane Damage",
+    "Speed 1.50",
+    "(11.33 damage per second)",
+    "Equip: Increases damage and healing done by magical spells and effects by up to 1.",
+  ]);
+});
+
+Deno.test("readItemStats gives no lines for an item without stats", async () => {
+  assertEquals(readItemStats(await savedAnswer("2589")), []);
+  // A "Use:" line isn't a stat.
+  assertEquals(readItemStats(await savedAnswer("6948")), []);
+});
+
+Deno.test("readItemStats turns character codes into text and leaves tags out", async () => {
+  assertEquals(readItemStats(await savedAnswer("9808")), ["79 Armor", "<Random enchantment>"]);
+  assertEquals(
+    readItemStats({
+      tooltip: "<!--rf--><b>A</b> &amp;&nbsp;B &#65;&#x42; &quot;&#39; &bogus; &#x110000;" +
+        "<br>&lt;img src=x&gt; &amp;lt;<br><br>  <!--ps--><br>Equip:&nbsp;C<br>Use: D",
+    }),
+    ["A & B AB \"' &bogus; &#x110000;", "<img src=x> &lt;", "Equip: C"],
+  );
+});
+
+Deno.test("readItemStats turns away odd answers", async () => {
+  for (const answer of [null, undefined, "x", [], {}, { tooltip: 5 }]) {
+    assertEquals(readItemStats(answer), null);
+  }
+  assertEquals(readItemStats(await savedAnswer("unknown")), null);
+  assertEquals(readItemStats({ tooltip: "<!--rf-->+1 Stamina<!--ps-->".padEnd(20_001) }), null);
+});
+
+/**
+ * A stand-in for fetch that answers each address in `answers` with that saved answer, and any
+ * other address with Wowhead's 404. It records each address it is asked for.
+ * @param {Record<string, string>} answers address → a file in tests/fixtures/wowhead/, without
+ *   ".json"
+ */
+function savedAnswers(answers) {
+  /** @type {string[]} */
+  const asked = [];
+  /** @param {string} url */
+  const fetch = async (url) => {
+    asked.push(url);
+    const name = answers[url];
+    const text = await Deno.readTextFile(`tests/fixtures/wowhead/${name ?? "unknown"}.json`);
+    return new Response(text, { status: name === undefined ? 404 : 200 });
+  };
+  return { fetch, asked };
+}
+
+Deno.test("the stats loader asks for the item as it is, and keeps good answers", async () => {
+  const bands = itemStatsUrl(15172, { bonusIds: [12752] });
+  const fake = savedAnswers({ [bands]: "15172-bonus-12752" });
+  const loadStats = createItemStatsLoader({ fetch: fake.fetch, timeoutMs: 1000 });
+  const stats = ["55 Armor", "+4 Strength", "+5 Agility", "+8 Stamina"];
+  assertEquals(await loadStats(15172, { bonusIds: [12752] }), stats);
+  assertEquals(await loadStats(15172, { bonusIds: [12752] }), stats);
+  assertEquals(fake.asked, [bands]);
+});
+
+Deno.test("the stats loader gives null for an unknown item and asks again next time", async () => {
+  const fake = savedAnswers({});
+  const loadStats = createItemStatsLoader({ fetch: fake.fetch, timeoutMs: 1000 });
+  assertEquals(await loadStats(1, { bonusIds: [] }), null);
+  assertEquals(await loadStats(1, { bonusIds: [] }), null);
+  assertEquals(fake.asked, [itemDataUrl(1), itemDataUrl(1)]);
+});
+
+Deno.test("the stats loader gives null when the request fails or takes too long", async () => {
+  const failing = createItemStatsLoader({
+    fetch: () => Promise.reject(new TypeError("Failed to fetch")),
+    timeoutMs: 1000,
+  });
+  assertEquals(await failing(1, { bonusIds: [] }), null);
+
+  const notJson = createItemStatsLoader({
+    fetch: () => Promise.resolve(new Response("<html>")),
+    timeoutMs: 1000,
+  });
+  assertEquals(await notJson(1, { bonusIds: [] }), null);
+
+  const fake = fakeFetch();
+  const slow = createItemStatsLoader({ fetch: fake.fetch, timeoutMs: 20 });
+  assertEquals(await slow(1, { bonusIds: [] }), null);
+  assertEquals(fake.asked, [itemDataUrl(1)]);
 });
