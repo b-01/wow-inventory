@@ -1,0 +1,778 @@
+/* The WoW-like dark theme (spec §10). Colours live in the custom properties on :root. */
+
+:root {
+  color-scheme: dark;
+  --bg: #0e0e12;
+  --panel: #17171d;
+  --border: #3b3324;
+  /* The edge of a field or button needs 3:1 against the panel and its own background (WCAG AA).
+     Panels keep the darker --border. */
+  --field-border: #806f48;
+  --accent: #d4af37;
+  --text: #e8e6e3;
+  --text-dim: #9a968e;
+  --gold: #ffd700;
+  --silver: #c7c7cf;
+  --copper: #eda55f;
+  /* Space between the screen edge and the content. */
+  --gutter: 1rem;
+  --content-width: 64rem;
+  /* Item quality colours (spec §7): 0 Poor … 7 Heirloom. */
+  --q0: #9d9d9d;
+  --q1: #ffffff;
+  --q2: #1eff00;
+  --q3: #0070dd;
+  --q4: #a335ee;
+  --q5: #ff8000;
+  --q6: #e6cc80;
+  --q7: #00ccff;
+  /* Slot tile size (spec §10). */
+  --slot: 40px;
+}
+
+/* Rules below that set `display` would otherwise show elements the code hides. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  padding-bottom: 2rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+/* No web font: spec §9.5 allows network requests only to Wowhead. */
+h1,
+h2,
+h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.2;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The bar at the top spans the whole window; its content lines up with the page below. Title,
+   nav, the search box and Export wrap onto more lines on narrow screens. */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem max(var(--gutter), (100% - var(--content-width)) / 2);
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+header h1 a {
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+nav a,
+#sort a {
+  text-decoration: none;
+}
+
+nav a[aria-current="page"],
+#sort a[aria-current="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* The search box grows into the space between the nav and Export, up to 16rem. */
+#search-form {
+  flex: 1 1 12rem;
+  max-width: 16rem;
+}
+
+#search-box {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+}
+
+#info,
+main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0.5rem 0;
+  color: var(--text-dim);
+  font-size: 0.875rem;
+}
+
+/* An empty status line takes no space. It stays on the page so screen readers still announce
+   what appears in it later. */
+#notice:empty {
+  margin: 0;
+}
+
+/* Panels */
+section,
+.character {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+main > section {
+  margin-top: 1rem;
+  padding: 0 1rem 1rem;
+}
+
+section section {
+  padding: 0 1rem 0.5rem;
+}
+
+/* The file path is long and has no spaces to break at on a phone. */
+code {
+  overflow-wrap: anywhere;
+}
+
+label {
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--field-border);
+  border-radius: 4px;
+}
+
+button {
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+/* With the page font, the file picker is wider than a phone screen. */
+input[type="file"] {
+  max-width: 100%;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#drop-zone {
+  margin: 1rem 0;
+  padding: 2rem 1rem;
+  background: var(--panel);
+  border: 2px dashed var(--border);
+  border-radius: 4px;
+  text-align: center;
+}
+
+#drop-zone.dragging {
+  border-color: var(--accent);
+}
+
+.error {
+  color: #ff6b6b;
+}
+
+/* Overview */
+#account-total.big {
+  margin: 0;
+  font-size: 2rem;
+}
+
+#total-label {
+  margin-bottom: 0;
+  color: var(--text-dim);
+}
+
+.coin[data-unit="g"] {
+  color: var(--gold);
+}
+
+.coin[data-unit="s"] {
+  color: var(--silver);
+}
+
+.coin[data-unit="c"] {
+  color: var(--copper);
+}
+
+#characters,
+#guilds ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* min() lets a card shrink below 15rem when large browser text makes 15rem wider than a phone. */
+#characters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.character {
+  padding: 0.75rem;
+}
+
+/* Class, race and faction come from the file and may have no spaces to break at. */
+.character,
+#character {
+  overflow-wrap: anywhere;
+}
+
+.character p {
+  margin: 0.25rem 0;
+}
+
+.character .details {
+  color: var(--text-dim);
+}
+
+/* 1.25rem bold counts as large text for WCAG AA, so Shaman blue still has enough contrast. */
+.character .name {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+/* Class colours (spec §7). An unknown class keeps the normal text colour. */
+.name[data-class="DRUID"],
+.doll-name[data-class="DRUID"] {
+  color: #ff7c0a;
+}
+
+.name[data-class="HUNTER"],
+.doll-name[data-class="HUNTER"] {
+  color: #aad372;
+}
+
+.name[data-class="MAGE"],
+.doll-name[data-class="MAGE"] {
+  color: #3fc7eb;
+}
+
+.name[data-class="PALADIN"],
+.doll-name[data-class="PALADIN"] {
+  color: #f48cba;
+}
+
+.name[data-class="PRIEST"],
+.doll-name[data-class="PRIEST"] {
+  color: #ffffff;
+}
+
+.name[data-class="ROGUE"],
+.doll-name[data-class="ROGUE"] {
+  color: #fff468;
+}
+
+.name[data-class="SHAMAN"],
+.doll-name[data-class="SHAMAN"] {
+  color: #0070dd;
+}
+
+.name[data-class="WARLOCK"],
+.doll-name[data-class="WARLOCK"] {
+  color: #8788ee;
+}
+
+.name[data-class="WARRIOR"],
+.doll-name[data-class="WARRIOR"] {
+  color: #c69b6d;
+}
+
+.faction,
+.hidden-tag {
+  display: inline-block;
+  margin: 0 0.25rem 0.25rem 0;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+
+.faction[data-faction="Alliance"] {
+  border-color: #4a7fd0;
+}
+
+.faction[data-faction="Horde"] {
+  border-color: #c0392b;
+}
+
+.hidden-tag {
+  color: var(--text-dim);
+}
+
+#guilds {
+  margin-top: 1rem;
+}
+
+.guild-name {
+  overflow-wrap: anywhere;
+}
+
+/* Card names link to the character page and keep the class colour. */
+.character .name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.character .name a:hover {
+  text-decoration: underline;
+}
+
+/* Character page */
+#character .details,
+#character .guild {
+  margin: 0.25rem 0;
+  color: var(--text-dim);
+}
+
+#character .gold {
+  margin: 0.25rem 0 0;
+}
+
+#character-tabs {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.bag-view {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.bag-view button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+/* A bag or bank tab inside the page's panel needs no panel of its own. */
+#character .group {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.group h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* In the page for screen readers, but not drawn. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Slots keep their order and wrap to the screen width. */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--slot));
+  gap: 4px;
+}
+
+.slot {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--slot);
+  height: var(--slot);
+  padding: 0;
+  background: #1d1d24;
+  border: 2px solid #2c2c35;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: bold;
+  line-height: 1;
+  /* A tile that is a link looks like the others. Quality colours come later and win. */
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* iPhone Safari shows a preview of the Wowhead page on a long press on a link. A tile opens the
+   item sheet instead. */
+a.slot {
+  -webkit-touch-callout: none;
+}
+
+/* Like a button's hover. :where() keeps it weaker than the quality borders, as for buttons. */
+:where(a.slot):hover {
+  border-color: var(--accent);
+}
+
+.slot.empty,
+.slot.placeholder {
+  background: #121216;
+  border-color: transparent;
+  box-shadow: inset 0 0 6px rgb(0 0 0 / 0.8);
+}
+
+/* Wowhead's icon fills the tile inside its quality border and covers the initials. The stack
+   count comes later in the tile, so it stays on top. */
+.slot .icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.slot .count {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  color: #ffffff;
+  font-size: 0.6875rem;
+  text-shadow: 0 0 2px #000000, 1px 1px 1px #000000;
+}
+
+/* Quality colours for the initials and item names. A missing or unknown quality keeps the
+   normal text colour. */
+[data-quality="0"] {
+  color: var(--q0);
+}
+
+[data-quality="1"] {
+  color: var(--q1);
+}
+
+[data-quality="2"] {
+  color: var(--q2);
+}
+
+[data-quality="3"] {
+  color: var(--q3);
+}
+
+[data-quality="4"] {
+  color: var(--q4);
+}
+
+[data-quality="5"] {
+  color: var(--q5);
+}
+
+[data-quality="6"] {
+  color: var(--q6);
+}
+
+[data-quality="7"] {
+  color: var(--q7);
+}
+
+/* Uncommon and above get a border in their colour. */
+.slot[data-quality="2"] {
+  border-color: var(--q2);
+}
+
+.slot[data-quality="3"] {
+  border-color: var(--q3);
+}
+
+.slot[data-quality="4"] {
+  border-color: var(--q4);
+}
+
+.slot[data-quality="5"] {
+  border-color: var(--q5);
+}
+
+.slot[data-quality="6"] {
+  border-color: var(--q6);
+}
+
+.slot[data-quality="7"] {
+  border-color: var(--q7);
+}
+
+/* Search (spec §6.9): chips in wrapping rows, then the results. */
+#search-filters .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0.5rem 0;
+}
+
+.chip {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* A pressed chip or sort button has the gold border and a lighter background, so it stands out
+   by brightness too, not only by colour. Quality chips keep their quality's text colour. */
+.chip[aria-pressed="true"],
+#search-sort button[aria-pressed="true"] {
+  background: #2c2c35;
+  border-color: var(--accent);
+}
+
+#search-sort {
+  margin: 0.5rem 0;
+}
+
+#results {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One row: an open/closed arrow, the tile, the name (it wraps) and the total at the right. They
+   line up on the first line of text, so a long name never pushes the total down. A summary
+   that is a flex box loses the browser's own arrow, so it gets one of its own. */
+.result summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.result summary::before {
+  flex: none;
+  width: 1rem;
+  color: var(--text-dim);
+  content: "▸";
+  content: "▸" / "";
+}
+
+.result details[open] > summary::before {
+  content: "▾";
+  content: "▾" / "";
+}
+
+/* Safari still draws its own marker on a flex summary, which would give two arrows. */
+.result summary::-webkit-details-marker {
+  display: none;
+}
+
+.result .slot {
+  flex: none;
+}
+
+.result .item-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-total {
+  flex: none;
+  color: var(--text-dim);
+}
+
+/* The breakdown starts under the name: past the arrow, the tile and both gaps. */
+.result .places {
+  margin: 0 0 0.5rem;
+  padding-left: calc(1rem + var(--slot) + 1rem);
+  list-style: none;
+}
+
+#mail {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tile, name, count and time left in one row, wrapping on a phone. */
+.mail-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.time-left {
+  color: var(--text-dim);
+}
+
+/* Paper doll (spec §6.6): a column of slots on each side with the character between them, and
+   the weapons in a row below. On a phone it keeps this shape; only --slot gets smaller. */
+#paper-doll {
+  display: grid;
+  grid-template-areas:
+    "left centre right"
+    "bottom bottom bottom";
+  grid-template-columns: var(--slot) minmax(0, 1fr) var(--slot);
+  gap: 4px;
+  max-width: 28rem;
+  margin-top: 1rem;
+}
+
+.doll-left,
+.doll-right,
+.doll-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doll-left {
+  grid-area: left;
+}
+
+.doll-right {
+  grid-area: right;
+}
+
+.doll-bottom {
+  grid-area: bottom;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.doll-centre {
+  grid-area: centre;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 0.5rem;
+  text-align: center;
+}
+
+.doll-centre p {
+  margin: 0.125rem 0;
+}
+
+.doll-name {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.doll-race,
+.doll-class,
+.doll-guild {
+  color: var(--text-dim);
+}
+
+/* An empty slot's name. It wraps only between words, so "Main Hand" takes two lines. The border
+   is see-through anyway, so dropping it gives the name the whole tile: "Shoulder" needs 35.6 px of
+   a 36 px phone tile in DejaVu Sans, the widest common system font. */
+.slot.placeholder {
+  border: 0;
+  color: var(--text-dim);
+  font-size: 0.5rem;
+  font-weight: normal;
+  text-align: center;
+  overflow-wrap: normal;
+}
+
+/* Item sheet */
+#item-sheet {
+  box-sizing: border-box;
+  max-width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+#item-sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+#item-sheet .slot {
+  --slot: 56px;
+  float: left;
+  margin: 0 0.75rem 0.5rem 0;
+  font-size: 1.125rem;
+}
+
+#item-sheet .item-name {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+#item-sheet p {
+  margin: 0.25rem 0;
+}
+
+#item-sheet .quality {
+  color: var(--text-dim);
+}
+
+#item-sheet .slot-count {
+  clear: left;
+}
+
+#item-sheet .places {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+#item-sheet form {
+  margin-top: 1rem;
+}
+
+@media (max-width: 480px) {
+  :root {
+    --gutter: 0.5rem;
+    --slot: 36px;
+  }
+
+  main > section {
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  /* The box shares its row with Export, so the sticky header takes three rows, not four. */
+  #search-form {
+    flex: 1 1 10rem;
+    max-width: none;
+  }
+}
