@@ -48,7 +48,8 @@
 │       ├── sample-anon.lua   anonymised copy of b01's real file, made by tools/
 │       └── wowhead/     real answers saved from Wowhead, replayed by the e2e tests
 ├── tools/
-│   └── anonymise-fixture.js  dev only: makes tests/fixtures/sample-anon.lua
+│   ├── anonymise-fixture.js  dev only: makes tests/fixtures/sample-anon.lua
+│   └── update-pages.sh       dev only: puts the site files of main on branch gh-pages
 ├── .local/              git-ignored: b01's real Syndicator.lua
 └── .claude/
     ├── CLAUDE.md        this file (the only committed file in .claude/)
@@ -102,9 +103,10 @@ Read before writing code (both local only, not in git):
 - `uv run playwright install chromium`: first time only, downloads the browser.
 - `deno task test`: tests only. It runs with `--unstable-unsafe-proto` so that `obj["__proto__"]`
   behaves as it does in a browser. Without it, the `__proto__` tests can't fail.
-- `git switch gh-pages && git merge --no-edit main && git push && git switch main`: update the
-  test site. GitHub Pages serves branch `gh-pages`, which is `main` plus `.nojekyll`. Only when
-  b01 asks.
+- `tools/update-pages.sh`: update the test site from local `main` and push `gh-pages`. GitHub
+  Pages serves branch `gh-pages`, which holds only what the site needs to run: `index.html`,
+  `css/`, `js/` without `types.js`, and `.nojekyll`. Never merge `main` into `gh-pages`: that
+  brings every other file back. Only when b01 asks.
 - `deno task fixture`: rebuild `tests/fixtures/sample-anon.lua` from `.local/Syndicator.lua`.
   Before committing it, check that no real name, guild, realm or crafter ID is left in it.
 
