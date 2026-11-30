@@ -25,7 +25,7 @@ Deno.test("normaliseSettings replaces an unknown bag view", () => {
   }
 });
 
-Deno.test("Wowhead is on until it is turned off (spec §6.11)", () => {
+Deno.test("Wowhead is on until it is turned off", () => {
   assertEquals(DEFAULT_SETTINGS.wowhead, true);
   assertEquals(normaliseSettings({ wowhead: false }).wowhead, false);
   assertEquals(normaliseSettings({ wowhead: "no" }).wowhead, true);

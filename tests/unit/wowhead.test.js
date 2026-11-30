@@ -23,7 +23,7 @@ async function savedAnswer(name) {
   return JSON.parse(await Deno.readTextFile(`tests/fixtures/wowhead/${name}.json`));
 }
 
-Deno.test("itemPageUrl points to the Forever item page (spec §6.10)", () => {
+Deno.test("itemPageUrl points to the Forever item page", () => {
   assertEquals(itemPageUrl(6948), "https://www.wowhead.com/forever/item=6948");
 });
 

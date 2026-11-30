@@ -1,4 +1,4 @@
-// Types of the normalised snapshot (spec §7). This is what the site stores in the browser and
+// Types of the normalised snapshot. This is what the site stores in the browser and
 // exports as .json. The file holds no code. Other modules import the types like this:
 //   /** @typedef {import("./types.js").Item} Item */
 // All money values are whole copper.

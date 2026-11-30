@@ -1,4 +1,4 @@
-// The Overview page (spec §6.4): the account's gold and one card per character. overviewModel
+// The Overview page: the account's gold and one card per character. overviewModel
 // works out what to show and needs no page, so Deno can test it. renderOverview draws it, and
 // puts every text from the file in with textContent only.
 

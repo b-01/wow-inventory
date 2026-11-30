@@ -36,7 +36,7 @@ export class ImportError extends Error {
   }
 }
 
-/** The keyring's WoW container ID (spec §7). The game doesn't count the keyring as bag space. */
+/** The keyring's WoW container ID. The game doesn't count the keyring as bag space. */
 export const KEYRING_ID = -2;
 
 /**
@@ -341,7 +341,7 @@ function toGuild(id, raw) {
 
 /**
  * Assumes the guild bank has the same shape as a character's `bankTabs`. That isn't checked
- * against a real file yet, because the sample guild bank was never opened (spec §12 #4).
+ * against a real file yet, because the sample guild bank was never opened.
  * Entries without a `slots` table are skipped.
  * @param {LuaValue | undefined} value the guild's `bank`
  * @returns {GuildTab[]}

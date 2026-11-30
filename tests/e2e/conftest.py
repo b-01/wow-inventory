@@ -1,8 +1,9 @@
 """Shared setup for the end-to-end tests.
 
 Serves the repo on localhost for the whole test run, and fixes the browser's language and time
-zone so dates look the same on every machine. Wowhead is blocked in every test not marked `live`
-(spec §11's "network blocked" case); `serve_wowhead` replays real answers saved from Wowhead.
+zone so dates look the same on every machine. Wowhead is blocked in every test not marked `live`,
+which also shows the site works without it; `serve_wowhead` replays real answers saved from
+Wowhead.
 """
 
 import functools
@@ -119,7 +120,7 @@ def new_context(
 
 
 def blank_icon() -> bytes:
-    """A 2 × 2 grey PNG, made here so that no image from Wowhead goes into the repo (spec §6.10)."""
+    """A 2 × 2 grey PNG, made here so that no image from Wowhead goes into the repo."""
 
     def chunk(kind: bytes, data: bytes) -> bytes:
         body = kind + data

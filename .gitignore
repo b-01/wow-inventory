@@ -2,7 +2,7 @@
 .local/
 /*.lua
 
-# AI-written docs live in .claude/<subfolder>/ and stay local unless b01 asks to commit them.
+# AI-written working notes live in .claude/<subfolder>/ and stay on the owner's machine.
 # CLAUDE.md is the exception: it is the agent config for this repo.
 .claude/*
 !.claude/CLAUDE.md

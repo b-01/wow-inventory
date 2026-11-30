@@ -1,4 +1,4 @@
-// The search page (spec §6.9): a status line, the place and quality chips and the sort, then one
+// The search page: a status line, the place and quality chips and the sort, then one
 // result per item with its total on the account and a breakdown that opens. search.js finds the
 // results; this file only draws them, and puts every text from the file in with textContent only.
 

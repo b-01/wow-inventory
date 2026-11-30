@@ -67,8 +67,8 @@ def css(page: Page, selector: str, property: str) -> str:
     return value
 
 
-def test_slot_tiles_follow_the_spec(page: Page) -> None:
-    """Spec §10: 40 px tiles (36 px on a phone), quality colours, dimmed empty slots."""
+def test_slot_tiles_have_their_size_and_colours(page: Page) -> None:
+    """40 px tiles (36 px on a phone), quality colours, dimmed empty slots."""
     open_alpha(page)
     box = page.locator("#character .slot").first.bounding_box()
     assert box is not None
@@ -111,7 +111,7 @@ def test_long_card_texts_fit_a_phone(page: Page) -> None:
 
 
 def test_the_paper_doll_keeps_its_shape_on_a_phone(page: Page) -> None:
-    """Spec §6.6: below 480 px the doll keeps its three columns, with tiles of at least 34 px."""
+    """Below 480 px the doll keeps its three columns, with tiles of at least 34 px."""
     page.set_viewport_size({"width": PHONE_WIDTH, "height": 740})
     open_alpha(page)
     page.locator("#character-tabs a", has_text="Equipped").click()

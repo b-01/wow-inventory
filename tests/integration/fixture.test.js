@@ -1,4 +1,4 @@
-// Runs the anonymised copy of b01's real Syndicator.lua through the whole import and checks the
+// Runs the anonymised copy of a real Syndicator.lua through the whole import and checks the
 // result against values read off the real file by hand.
 
 import { assert, assertEquals, assertStrictEquals } from "@std/assert";
@@ -237,7 +237,7 @@ Deno.test("fixture: every crafter ID is the fake one", () => {
   assertEquals(new Set(ids), new Set(["Player-0000-00000000"]));
 });
 
-Deno.test("fixture: about 10 MB parses in under 3 seconds (spec §6.1)", () => {
+Deno.test("fixture: about 10 MB parses in under 3 seconds", () => {
   const big = fixture.repeat(Math.ceil(10_000_000 / fixture.length));
   const start = performance.now();
   parseLua(big);

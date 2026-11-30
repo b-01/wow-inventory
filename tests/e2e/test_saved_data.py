@@ -43,7 +43,7 @@ def test_export_then_import_in_another_browser_gives_the_same_snapshot(
     saved_a = stored(page, "fiv.snapshot.v1")
 
     context_b = new_context(browser, browser_context_args)
-    # The other browser is a test too, so Wowhead stays blocked there (spec §11).
+    # The other browser is a test too, so Wowhead stays blocked there.
     wowhead: dict[str, str] = {}
     context_b.on(
         "requestfinished",
@@ -275,7 +275,7 @@ def test_an_import_asks_the_browser_to_keep_the_data(page: Page) -> None:
 
 
 def test_import_works_when_the_browser_wont_keep_data(page: Page) -> None:
-    """Safari and Firefox may say no; the import must not care (spec §6.2)."""
+    """Safari and Firefox may say no; the import must not care."""
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.add_init_script(

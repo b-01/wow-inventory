@@ -111,7 +111,7 @@ storageTest("settings are saved and loaded", () => {
   assertEquals(loadSettings(localStorage), settings);
 });
 
-storageTest("settings saved by Phase 3 load with the default bag view and Wowhead on", () => {
+storageTest("old settings without bagView and wowhead load with their defaults", () => {
   localStorage.setItem("fiv.settings.v1", '{"includeGuildGold":true,"showHidden":false}');
   assertEquals(loadSettings(localStorage), {
     includeGuildGold: true,

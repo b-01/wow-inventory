@@ -39,7 +39,7 @@ def test_a_card_opens_the_bags(page: Page) -> None:
 
 
 def test_combined_view_is_one_grid_and_is_saved(page: Page) -> None:
-    """The keyring isn't bag space (b01), so it stays its own group after the combined bags."""
+    """The keyring isn't bag space in the game, so it stays its own group after the bags."""
     open_alpha(page)
     expect(page.locator("button[data-view=separate]")).to_have_attribute("aria-pressed", "true")
     page.click("button[data-view=combined]")

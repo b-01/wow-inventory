@@ -62,7 +62,7 @@ const UNREADABLE_MESSAGE =
   "Your saved data can't be read by this version of the site. Import the file again.";
 const DELETE_QUESTION = "Delete all data this site saved in this browser? This can't be undone.";
 const DELETED_MESSAGE = "All data deleted.";
-/** How long typing in the search box waits before showing results (spec §6.9). */
+/** How long typing in the search box waits before showing results. */
 const SEARCH_DELAY_MS = 150;
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -78,11 +78,11 @@ const pageAnnouncer = byId("page-announcer", HTMLElement);
 let current = null;
 let settings = loadSettings(storage);
 
-/** Wowhead's name, quality and icon of each item, kept for 30 days (spec §6.2). */
+/** Wowhead's name, quality and icon of each item, kept for 30 days. */
 const itemCache = loadItemCache(storage, Date.now());
 const itemInfo = createItemInfoLoader({
   cache: itemCache,
-  // Requests still waiting when the setting is turned off fail instead of going out (spec §6.11).
+  // Requests still waiting when the Wowhead setting is turned off fail instead of going out.
   fetch: (url, signal) =>
     settings.wowhead ? fetch(url, { signal }) : Promise.reject(new Error("Wowhead is off")),
   timeoutMs: ITEM_REQUEST_TIMEOUT_MS,
@@ -114,7 +114,7 @@ let tooltipScriptAdded = false;
 
 /**
  * Adds Wowhead's tooltip script, once, on a device with a mouse and while Wowhead is on. Phones
- * don't get it: they have no hover, and a tap opens the item sheet (spec §6.5).
+ * don't get it: they have no hover, and a tap opens the item sheet.
  */
 function addTooltipScript() {
   if (tooltipScriptAdded || !settings.wowhead) return;
@@ -129,7 +129,8 @@ function addTooltipScript() {
 
 /**
  * Puts the known icons on the tiles in `root` and asks Wowhead about the items still without
- * one. Only what is shown is asked for (spec §6.10).
+ * one. Only what is shown is asked for, so a big inventory doesn't send hundreds of requests
+ * at once.
  * @param {HTMLElement} root
  */
 function loadIcons(root) {
@@ -160,7 +161,7 @@ let searchTimer;
 
 /**
  * Shows the page the address asks for and hides the others. `pageToShow` picks the page, for
- * example the Import screen when there is no data (spec §5.1).
+ * example the Import screen when there is no data.
  */
 function render() {
   const route = parseRoute(location.hash);
@@ -382,7 +383,7 @@ const searchActions = { onChange: replaceSearch };
 /**
  * Shows the results for the box's text. From another page this opens the search as one new
  * history entry; on the search page it replaces the address. So Back leaves the search in one
- * step, however long the typing was (spec §6.9).
+ * step, however long the typing was.
  */
 function showTypedSearch() {
   cancelTyping();

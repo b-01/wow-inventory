@@ -1,9 +1,9 @@
-// Makes the committed test fixture from b01's real Syndicator.lua. It swaps character names,
+// Makes the committed test fixture from a real Syndicator.lua. It swaps character names,
 // guild names, realms and crafter IDs for fake ones and leaves every other byte alone, so the
 // fixture keeps the real file's CRLF line breaks and blank first line.
 //
-// Run it with `deno task fixture`: reads .local/Syndicator.lua, writes
-// tests/fixtures/sample-anon.lua.
+// Run it with `deno task fixture`: reads .local/Syndicator.lua (git-ignored; put your own file
+// there), writes tests/fixtures/sample-anon.lua.
 
 import { parseLua } from "../js/lua-parser.js";
 

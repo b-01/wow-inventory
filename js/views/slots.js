@@ -1,7 +1,6 @@
-// Slot tiles and slot grids (spec §10), shared by the character page, the search and the item
+// Slot tiles and slot grids, shared by the character page, the search and the item
 // sheet. Every text from the file goes in with textContent only. A tile shows the item's initials
-// until showIcons puts Wowhead's icon over them, and again if the icon can't be loaded
-// (spec §6.10).
+// until showIcons puts Wowhead's icon over them, and again if the icon can't be loaded.
 
 import { element } from "../dom.js";
 import { itemInitials } from "../items.js";
@@ -13,7 +12,7 @@ import { iconUrl, itemPageUrl, itemVariantParams } from "../wowhead.js";
 /**
  * A slot with an item works as a button that opens the item sheet; an empty slot is a dimmed
  * square that screen readers skip. The button is a link to the item's Wowhead page, because
- * Wowhead's tooltip script only shows tooltips on links (spec §6.10). The link's `data-wowhead`
+ * Wowhead's tooltip script only shows tooltips on links. The link's `data-wowhead`
  * gives the script the item's suffix and enchant, so the tooltip has this copy's stats. A click,
  * Enter or Space opens the sheet and stays on the site; a middle-click opens Wowhead in a new tab.
  * @param {Item | null} item

@@ -26,7 +26,7 @@
 │   │                    never throws
 │   ├── lua-parser.js    SavedVariables text → plain JS objects (no eval)
 │   ├── syndicator.js    Syndicator's data → Snapshot; every Syndicator-specific mapping
-│   ├── types.js         JSDoc types of the Snapshot (spec §7), no code
+│   ├── types.js         JSDoc types of the Snapshot, no code
 │   ├── money.js         copper → "1,234g 56s 78c"
 │   ├── items.js         quality names, the name of an unnamed item, and the initials a tile shows
 │   ├── search.js        where an item is, and the account-wide search
@@ -39,6 +39,8 @@
 │       ├── slots.js     slot tiles and slot grids
 │       ├── item-sheet.js  the dialog that shows an item's stats and where it is
 │       └── search-view.js the search page: status line, chips, sort and grouped results
+├── docs/
+│   └── syndicator-format.md  how Syndicator lays out its save file in Forever
 ├── tests/
 │   ├── unit/            Deno tests, one file per module
 │   ├── integration/     Deno tests that run the fixture through the whole import
@@ -52,14 +54,11 @@
 │   └── update-pages.sh       dev only: puts the site files of main on branch gh-pages
 ├── .local/              git-ignored: b01's real Syndicator.lua
 └── .claude/
-    ├── CLAUDE.md        this file (the only committed file in .claude/)
-    ├── ai-docs/         local only: the spec
-    ├── research/        local only: notes on the Syndicator file format
-    ├── plans/           local only: one implementation plan per phase
-    └── handoffs/        local only: notes for the next session
+    └── CLAUDE.md        this file. Everything else in .claude/ is git-ignored local notes.
 ```
 
-A later phase adds the guild bank page (`views/guild.js`) in `js/views/` (spec §9.2).
+The guild bank page isn't built yet. It waits for a real file with guild bank data, because the
+layout of a guild bank tab is still unknown. It would go in `js/views/guild.js`.
 
 ## What this is
 
@@ -67,10 +66,7 @@ A static website on GitHub Pages that shows the bags, bank, gear, mail and gold 
 Forever character. It reads the save file of the Syndicator addon, which the owner imports in
 the browser. Nothing is uploaded.
 
-Read before writing code (both local only, not in git):
-
-- the spec: `.claude/ai-docs/wow-forever-inventory-spec.md`
-- the real file format: `.claude/research/syndicator-format.md`
+Read `docs/syndicator-format.md` before changing how the file is read.
 
 ## Rules
 
@@ -84,10 +80,17 @@ Read before writing code (both local only, not in git):
 - Money is always whole copper.
 - Every exported function and type gets JSDoc types. `deno check` runs with `checkJs` and
   `strict`.
-- Error messages shown to the user use exactly the text in spec §6.1.
+- The import's error messages are fixed texts, in plain language and without stack traces:
+  "This doesn't look like Syndicator's file (no SYNDICATOR_DATA found).", "Couldn't read the
+  file at line X: <reason>." and "The file has no characters. Log in to each character once
+  with Syndicator enabled."
 - Python test code: ruff format and lint, mypy strict.
 - Docs written by AI go under `.claude/<subfolder>/` and are not committed unless b01 asks.
-  This file is the exception.
+  This file is the exception, and so is `docs/`, which holds docs for people reading the repo.
+- Everything committed (comments, test names, docs) must make sense to someone who only has the
+  repo. Write the fact or the reason itself. Never point to notes that aren't in git: no section
+  numbers like "§6.1", no "see the plan", no phase numbers, no paths into `.claude/` other than
+  this file.
 
 ## Commands
 
@@ -112,7 +115,5 @@ Read before writing code (both local only, not in git):
 
 ## Workflow
 
-- One phase at a time (spec §11). Each phase gets a plan in `.claude/plans/`, written only after
-  b01 approved the phase before it.
-- One branch per phase. Commit as the plan says. Don't push unless b01 asks.
-- b01 reviews and approves each phase before the next one starts.
+- Work in phases, one at a time. b01 reviews and approves each phase before the next one starts.
+- One branch per phase. Don't push unless b01 asks.

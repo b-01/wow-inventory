@@ -1,5 +1,4 @@
-// The settings b01 can change on the Settings page (spec §6.11), and how settings read from
-// storage are checked. Storage itself is in storage.js.
+// The settings on the Settings page, and how settings read from storage are checked. Storage itself is in storage.js.
 
 /** @typedef {"separate" | "combined"} BagView */
 
@@ -9,8 +8,8 @@
  */
 
 /**
- * Guild gold and hidden characters are off until b01 turns them on, bags show one grid per bag,
- * and icons and tooltips come from Wowhead (spec §6.11, §6.5). @type {Readonly<Settings>}
+ * Guild gold and hidden characters are off until they're turned on, bags show one grid per bag,
+ * and icons and tooltips come from Wowhead. @type {Readonly<Settings>}
  */
 export const DEFAULT_SETTINGS = Object.freeze({
   includeGuildGold: false,

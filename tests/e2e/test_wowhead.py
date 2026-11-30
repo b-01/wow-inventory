@@ -1,4 +1,4 @@
-"""Wowhead (spec §6.10): icons on tiles from the item data, the item cache, the setting, and
+"""Wowhead: icons on tiles from the item data, the item cache, the setting, and
 tiles as links for Wowhead's tooltip script.
 
 Wowhead is blocked in every test; serve_wowhead replays real answers saved from Wowhead.

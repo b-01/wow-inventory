@@ -21,7 +21,7 @@ export const UNEXPECTED_ERROR_MESSAGE = "Couldn't read the file. It may be damag
 const READING_MESSAGE = "Reading the file…";
 
 /**
- * Reads Syndicator's file or a snapshot file (spec §6.1). Text that starts with `{` and parses as
+ * Reads Syndicator's file or a snapshot file. Text that starts with `{` and parses as
  * JSON with `"format": "fiv-snapshot"` is a snapshot. Anything else is read as Lua.
  * A snapshot file keeps its own `importedAt` and `sourceFileModified`, so `meta` is ignored for
  * it: export → import gives exactly the same snapshot.
@@ -69,7 +69,7 @@ export function exportFileName(date) {
 }
 
 /**
- * Downloads the snapshot as a minified .json file (spec §6.3).
+ * Downloads the snapshot as a minified .json file.
  * @param {Snapshot} snapshot
  * @param {Date} now gives the file its name
  */
@@ -215,7 +215,7 @@ function showUnknownKeys(unknownKeys) {
 
 /**
  * Waits until the browser has drawn the page once, so a message set just before shows up before
- * a long import blocks the page (spec §6.1 asks for a spinner).
+ * a long import blocks the page.
  * @returns {Promise<void>}
  */
 function nextFrame() {
