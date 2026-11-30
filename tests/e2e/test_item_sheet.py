@@ -2,8 +2,17 @@
 
 import re
 
-from conftest import ODD_ITEMS, TAGGED, import_fixture, open_alpha, paste_and_import
-from playwright.sync_api import Page, expect
+from conftest import (
+    ITEM_DATA,
+    ODD_ITEMS,
+    TAGGED,
+    WOWHEAD_ANSWERS,
+    import_fixture,
+    open_alpha,
+    paste_and_import,
+    serve_wowhead,
+)
+from playwright.sync_api import Locator, Page, Route, expect
 
 # Linen Cloth in the bags, bank and mail of 12 characters: 36 places in the sheet.
 MANY_PLACES = (
@@ -161,3 +170,131 @@ def test_dragging_a_selection_out_of_the_sheet_keeps_it_open(page: Page) -> None
     page.mouse.move(4, 730, steps=5)
     page.mouse.up()
     expect(sheet).to_be_visible()
+
+
+def open_worn(page: Page, character: str, slot: int) -> Locator:
+    """Opens the sheet of what the character wears in the slot, and returns the sheet. The fixture
+    has to be imported."""
+    page.goto(f"/#/char/{character}%20Test-Testrealm/equipped")
+    page.locator(f'#paper-doll [data-slot="{slot}"] .slot').click()
+    sheet = page.locator("#item-sheet")
+    expect(sheet).to_be_visible()
+    return sheet
+
+
+def test_the_sheet_shows_the_stats(page: Page) -> None:
+    serve_wowhead(page)
+    page.goto("/")
+    import_fixture(page)
+    sheet = open_worn(page, "Alpha", 1)
+    expect(sheet.locator(".item-name")).to_have_text("Defender's Leather Helm")
+    expect(sheet.locator(".stats li")).to_have_text(["84 Armor", "+12 Strength", "+13 Stamina"])
+    expect(sheet.locator(".stats-note")).to_have_count(0)
+
+
+def test_the_stats_have_the_suffix_and_the_enchant(page: Page) -> None:
+    serve_wowhead(page)
+    page.goto("/")
+    import_fixture(page)
+    sheet = open_worn(page, "Alpha", 9)
+    expect(sheet.locator(".item-name")).to_have_text("Potent Bands of the Beast")
+    expect(sheet.locator(".stats li")).to_have_text(
+        ["55 Armor", "+4 Strength", "+5 Agility", "+8 Stamina"]
+    )
+    page.keyboard.press("Escape")
+
+    sheet = open_worn(page, "Alpha", 5)
+    expect(sheet.locator(".item-name")).to_have_text("Barbaric Harness")
+    expect(sheet.locator(".stats li")).to_have_text(
+        ["106 Armor", "+7 Strength", "+8 Agility", "+8 Stamina", "Stamina +4 and Armor +32"]
+    )
+
+
+def test_an_item_without_stats_shows_none(page: Page) -> None:
+    serve_wowhead(page)
+    open_alpha(page)
+    page.locator('#character [data-item-id="6948"]').first.click()
+    sheet = page.locator("#item-sheet")
+    expect(sheet.locator(".item-name")).to_have_text("Hearthstone")
+    # The box is there from the start and says "Loading" until Wowhead's answer is read.
+    expect(sheet.locator(".stats")).to_have_count(1)
+    expect(sheet.locator(".stats-note")).to_have_count(0)
+    expect(sheet.locator(".stats li")).to_have_count(0)
+    expect(sheet.locator(".stats")).to_be_hidden()
+
+
+def test_blocked_wowhead_says_the_stats_couldnt_load(page: Page) -> None:
+    page.goto("/")
+    import_fixture(page)
+    sheet = open_worn(page, "Alpha", 1)
+    expect(sheet.locator(".stats-note")).to_have_text("Couldn't load the stats from Wowhead.")
+    expect(sheet.locator(".stats li")).to_have_count(0)
+
+
+def test_wowhead_off_says_how_to_see_the_stats(page: Page) -> None:
+    asked = serve_wowhead(page)
+    page.goto("/")
+    import_fixture(page)
+    page.goto("/#/settings")
+    page.uncheck("#setting-wowhead")
+    sheet = open_worn(page, "Alpha", 1)
+    expect(sheet.locator(".stats-note")).to_have_text(
+        "Turn on Wowhead in Settings to see the stats."
+    )
+    page.wait_for_timeout(300)
+    assert asked == []
+
+
+def test_a_late_answer_stays_out_of_another_items_sheet(page: Page) -> None:
+    serve_wowhead(page)
+    held: list[Route] = []
+
+    def hold_the_helm(route: Route) -> None:
+        if "/item/252455?" in route.request.url:
+            held.append(route)
+        else:
+            route.fallback()
+
+    page.route(ITEM_DATA, hold_the_helm)
+    page.goto("/")
+    import_fixture(page)
+    sheet = open_worn(page, "Alpha", 1)
+    expect(sheet.locator(".stats-note")).to_have_text("Loading stats from Wowhead…")
+    page.keyboard.press("Escape")
+
+    sheet = open_worn(page, "Alpha", 9)
+    expect(sheet.locator(".stats li")).to_have_count(4)
+    body = (WOWHEAD_ANSWERS / "252455.json").read_text()
+    for route in held:
+        route.fulfill(
+            status=200,
+            headers={"access-control-allow-origin": "*"},
+            content_type="application/json",
+            body=body,
+        )
+    # The helm's icon came in the same batch of answers.
+    expect(page.locator('#paper-doll [data-slot="1"] img.icon')).to_be_visible()
+    page.wait_for_timeout(100)
+    expect(sheet.locator(".item-name")).to_have_text("Potent Bands of the Beast")
+    expect(sheet.locator(".stats li")).to_have_text(
+        ["55 Armor", "+4 Strength", "+5 Agility", "+8 Stamina"]
+    )
+
+
+def test_the_stats_fit_a_phone(page: Page) -> None:
+    serve_wowhead(page)
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto("/")
+    import_fixture(page)
+    sheet = open_worn(page, "Bravo", 18)
+    expect(sheet.locator(".item-name")).to_have_text("Lesser Magic Wand")
+    stats = sheet.locator(".stats li")
+    expect(stats).to_have_count(4)
+    sheet_box = sheet.bounding_box()
+    assert sheet_box is not None
+    assert sheet_box["x"] >= 0
+    assert sheet_box["x"] + sheet_box["width"] <= 360
+    for line in stats.all():
+        box = line.bounding_box()
+        assert box is not None
+        assert box["x"] + box["width"] <= sheet_box["x"] + sheet_box["width"]

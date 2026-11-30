@@ -1,5 +1,5 @@
-"""Checks against the real Wowhead: real icons and a real Forever tooltip. They need the network,
-so they only run with `deno task live`, not in `deno task check`."""
+"""Checks against the real Wowhead: real icons, a real Forever tooltip and real stats. They need
+the network, so they only run with `deno task live`, not in `deno task check`."""
 
 import pytest
 from conftest import import_fixture
@@ -35,4 +35,13 @@ def test_live_icons_and_a_forever_tooltip(page: Page) -> None:
     page.keyboard.press("Enter")
     expect(page.locator("#item-sheet")).to_be_visible()
     assert page.url == url
+    expect(page.locator("#item-sheet .stats li").first).to_have_text("84 Armor")
+
+    # The suffix's stats come only with the bonus ID from the link.
+    page.keyboard.press("Escape")
+    wrist = page.locator('#paper-doll [data-slot="9"] .slot')
+    wrist.focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#item-sheet .item-name")).to_have_text("Potent Bands of the Beast")
+    expect(page.locator("#item-sheet .stats li", has_text="+5 Agility")).to_have_count(1)
     assert errors == []

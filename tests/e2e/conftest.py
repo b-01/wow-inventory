@@ -22,7 +22,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests/fixtures/sample-anon.lua"
 WOWHEAD_ANSWERS = REPO_ROOT / "tests/fixtures/wowhead"
 WOWHEAD_HOSTS = re.compile(r"^https?://([^/]*\.)?(wowhead\.com|zamimg\.com)(:\d+)?/")
-ITEM_DATA = re.compile(r"^https://nether\.wowhead\.com/tooltip/item/(\d+)\?dataEnv=16&locale=0$")
+# Item data, with or without the bonus IDs and the enchant that the item sheet adds for the stats.
+ITEM_DATA = re.compile(
+    r"^https://nether\.wowhead\.com/tooltip/item/(\d+)\?dataEnv=16&locale=0"
+    r"((?:&bonus=[\d:]+)?(?:&ench=\d+)?)$"
+)
 ICONS = re.compile(r"^https://wow\.zamimg\.com/images/wow/icons/(small|medium|large)/[\w-]+\.jpg$")
 FIXTURE_SUMMARY = "4 characters · 1 guild · 210 item stacks · 103g 40s 32c"
 # Text from the file that looks like HTML: the guild, race and class, an item name in the bags,
@@ -130,8 +134,9 @@ def blank_icon() -> bytes:
 
 def serve_wowhead(page: Page) -> list[int]:
     """Answers item data with the answers saved in tests/fixtures/wowhead/ (a 404 for any other
-    item) and icons with a test image. The tooltip script stays blocked. Page routes are tried
-    before the context's, so these win over the block.
+    item) and icons with a test image. An address with `&bonus=12752&ench=8487` gets the file
+    `<item ID>-bonus-12752-ench-8487.json`. The tooltip script stays blocked. Page routes are
+    tried before the context's, so these win over the block.
 
     Returns the item IDs asked for, in order; the list grows while the test runs.
     """
@@ -143,7 +148,8 @@ def serve_wowhead(page: Page) -> list[int]:
         assert match is not None
         item_id = int(match.group(1))
         asked.append(item_id)
-        answer = WOWHEAD_ANSWERS / f"{item_id}.json"
+        extras = re.sub(r"[&=:]", "-", match.group(2))
+        answer = WOWHEAD_ANSWERS / f"{item_id}{extras}.json"
         if answer.exists():
             route.fulfill(
                 status=200, headers=cors, content_type="application/json", body=answer.read_text()

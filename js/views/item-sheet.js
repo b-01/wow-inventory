@@ -1,6 +1,6 @@
-// The item sheet (spec §6.5): a dialog with the item's name and quality, how many are in the
-// slot that was clicked, where the account has it, and a link to Wowhead. Every text from the
-// file goes in with textContent only. <dialog> closes on Escape and gives the focus back to the
+// The item sheet (spec §6.5): a dialog with the item's name and quality, its stats from Wowhead,
+// how many are in the slot that was clicked, where the account has it, and a link to Wowhead.
+// Every text from the file or from Wowhead goes in with textContent only. <dialog> closes on Escape and gives the focus back to the
 // tile that opened it by itself.
 
 import { byId, element, withClass } from "../dom.js";
@@ -13,11 +13,46 @@ import { itemTile } from "./slots.js";
 /** @typedef {import("../search.js").Place} Place */
 
 /**
+ * What the sheet shows of the item's stats: the lines Wowhead gave, or a note while they load,
+ * when they couldn't be loaded, or when Wowhead is turned off in Settings. An empty list shows
+ * nothing.
+ * @typedef {string[] | "loading" | "failed" | "off"} ItemStats
+ */
+
+const STATS_NOTES = {
+  loading: "Loading stats from Wowhead…",
+  failed: "Couldn't load the stats from Wowhead.",
+  off: "Turn on Wowhead in Settings to see the stats.",
+};
+
+/**
+ * The item the sheet was last filled for, so stats that arrive late go on no other sheet.
+ * @type {Item | null}
+ */
+let shownItem = null;
+
+/**
+ * @param {HTMLElement} box the sheet's `.stats`
+ * @param {ItemStats} stats
+ */
+function fillStats(box, stats) {
+  if (typeof stats === "string") {
+    box.replaceChildren(withClass(element("p", STATS_NOTES[stats]), "stats-note"));
+  } else {
+    const list = element("ul");
+    list.append(...stats.map((line) => element("li", line)));
+    box.replaceChildren(list);
+  }
+  box.hidden = Array.isArray(stats) && stats.length === 0;
+}
+
+/**
  * Fills `#item-sheet` for the item and opens it.
  * @param {Item} item the item in the slot that was clicked
  * @param {{ total: number, places: Place[] }} where from itemPlaces
+ * @param {ItemStats} stats what to show until showItemStats has the stats
  */
-export function openItemSheet(item, where) {
+export function openItemSheet(item, where, stats) {
   const sheet = byId("item-sheet", HTMLDialogElement);
 
   const name = withClass(element("h2", item.name), "item-name");
@@ -31,6 +66,9 @@ export function openItemSheet(item, where) {
   const children = [tile, name];
   const quality = qualityName(item.quality);
   if (quality !== "") children.push(withClass(element("p", quality), "quality"));
+  const statsBox = withClass(element("div"), "stats");
+  fillStats(statsBox, stats);
+  children.push(statsBox);
 
   const places = withClass(element("ul"), "places");
   places.append(...where.places.map((place) => element("li", placeText(place))));
@@ -50,10 +88,21 @@ export function openItemSheet(item, where) {
     close,
   );
   sheet.replaceChildren(...children);
+  shownItem = item;
   if (!sheet.open) sheet.showModal();
   // showModal() focuses the Wowhead link, the first thing that takes focus. On a phone with a
   // long list of places, that scrolls the name out of sight, so the focus starts on the name.
   name.focus();
+}
+
+/**
+ * Shows the item's stats, if the sheet still shows that item. The sheet may be closed.
+ * @param {Item} item the item openItemSheet was given
+ * @param {ItemStats} stats
+ */
+export function showItemStats(item, stats) {
+  const box = byId("item-sheet", HTMLDialogElement).querySelector(".stats");
+  if (item === shownItem && box instanceof HTMLElement) fillStats(box, stats);
 }
 
 /**
@@ -90,4 +139,5 @@ export function clearItemSheet() {
   const sheet = byId("item-sheet", HTMLDialogElement);
   sheet.close();
   sheet.replaceChildren();
+  shownItem = null;
 }

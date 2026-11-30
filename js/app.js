@@ -16,11 +16,14 @@ import {
   closeItemSheet,
   openItemSheet,
   setupItemSheet,
+  showItemStats,
 } from "./views/item-sheet.js";
 import { clearSearch, renderSearch } from "./views/search-view.js";
 import { showIcons } from "./views/slots.js";
+import { parseItemVariant } from "./syndicator.js";
 import {
   createItemInfoLoader,
+  createItemStatsLoader,
   ITEM_REQUEST_TIMEOUT_MS,
   TOOLTIP_SCRIPT_URL,
   TOOLTIP_SETTINGS,
@@ -90,6 +93,12 @@ const itemInfo = createItemInfoLoader({
   onIdle: () => {
     if (current !== null) saveItemCache(storage, itemCache);
   },
+});
+
+/** Wowhead's stats of each item the sheet showed, kept until the page is loaded again. */
+const loadStats = createItemStatsLoader({
+  fetch: (url, signal) => fetch(url, { signal }),
+  timeoutMs: ITEM_REQUEST_TIMEOUT_MS,
 });
 
 /**
@@ -353,8 +362,16 @@ function showSettingsSaved(saved) {
 const characterActions = {
   onOpen: (item) => {
     if (current === null) return;
-    openItemSheet(item, itemPlaces(current, settings, item.itemId));
+    openItemSheet(
+      item,
+      itemPlaces(current, settings, item.itemId),
+      settings.wowhead ? "loading" : "off",
+    );
     loadIcons(byId("item-sheet", HTMLElement));
+    if (settings.wowhead) {
+      loadStats(item.itemId, parseItemVariant(item.link))
+        .then((stats) => showItemStats(item, stats ?? "failed"));
+    }
   },
   onBagView: (view) => changeSettings({ bagView: view }),
 };

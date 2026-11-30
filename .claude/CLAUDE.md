@@ -30,14 +30,14 @@
 │   ├── money.js         copper → "1,234g 56s 78c"
 │   ├── items.js         quality names, the name of an unnamed item, and the initials a tile shows
 │   ├── search.js        where an item is, and the account-wide search
-│   ├── wowhead.js       Wowhead's addresses, item data, the request queue and names; the only
-│   │                    place that knows Wowhead
+│   ├── wowhead.js       Wowhead's addresses, item data, the request queue, names and the stats
+│   │                    read from its tooltip; the only place that knows Wowhead
 │   └── views/
 │       ├── overview.js  what the Overview shows, and drawing it
 │       ├── character.js a character's bags, bank, equipped items and mail, and drawing them
 │       ├── paperdoll.js the Equipped tab: which item goes in which of the 19 slots, and the doll
 │       ├── slots.js     slot tiles and slot grids
-│       ├── item-sheet.js  the dialog that shows where an item is
+│       ├── item-sheet.js  the dialog that shows an item's stats and where it is
 │       └── search-view.js the search page: status line, chips, sort and grouped results
 ├── tests/
 │   ├── unit/            Deno tests, one file per module
