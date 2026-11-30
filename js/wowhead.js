@@ -288,9 +288,9 @@ export function createItemInfoLoader({ cache, fetch, timeoutMs, now, onLoaded, o
  */
 
 /**
- * Asks Wowhead for an item's stats, one item at a time, when the item sheet opens. Good answers
- * are kept by address until the page is loaded again, so opening the same item again needs no
- * request. A failed request is tried again the next time.
+ * Asks Wowhead for an item's stats when the item sheet opens. Good answers are kept by address
+ * until the page is loaded again, so opening the same item again needs no request. A failed
+ * request is tried again the next time.
  * @param {ItemStatsLoaderOptions} options
  * @returns {(itemId: number, variant: ItemVariant) => Promise<string[] | null>} gives the stat
  *   lines from readItemStats, or null when the request failed, took too long or the answer is

@@ -1,7 +1,7 @@
 // The item sheet (spec §6.5): a dialog with the item's name and quality, its stats from Wowhead,
 // how many are in the slot that was clicked, where the account has it, and a link to Wowhead.
-// Every text from the file or from Wowhead goes in with textContent only. <dialog> closes on Escape and gives the focus back to the
-// tile that opened it by itself.
+// Every text from the file or from Wowhead goes in with textContent only. <dialog> closes on
+// Escape and gives the focus back to the tile that opened it by itself.
 
 import { byId, element, withClass } from "../dom.js";
 import { qualityName } from "../items.js";
