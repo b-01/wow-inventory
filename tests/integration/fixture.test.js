@@ -3,7 +3,7 @@
 
 import { assert, assertEquals, assertStrictEquals } from "@std/assert";
 import { parseLua } from "../../js/lua-parser.js";
-import { normalise } from "../../js/syndicator.js";
+import { normalise, parseItemVariant } from "../../js/syndicator.js";
 import { formatMoney } from "../../js/money.js";
 import { summarise, validateSnapshot } from "../../js/snapshot.js";
 import { importText } from "../../js/import-export.js";
@@ -11,6 +11,7 @@ import { overviewModel } from "../../js/views/overview.js";
 import { DEFAULT_SETTINGS } from "../../js/settings.js";
 import { EMPTY_SEARCH, itemPlaces, searchChips, searchItems } from "../../js/search.js";
 import { paperDollModel } from "../../js/views/paperdoll.js";
+import { itemDataUrl, itemStatsUrl } from "../../js/wowhead.js";
 
 /** @typedef {import("../../js/types.js").Character} Character */
 /** @typedef {import("../../js/types.js").Container} Container */
@@ -267,4 +268,39 @@ Deno.test("fixture: Alpha's paper doll", () => {
   assertEquals(doll.bottom[2].item?.name, "Idol of Shifting Tides");
   const empty = [...doll.left, ...doll.right, ...doll.bottom].filter((s) => s.item === null);
   assertEquals(empty.map((s) => s.name), ["Shirt", "Tabard", "Trinket 2", "Off Hand"]);
+});
+
+Deno.test("fixture: Alpha's gear asks Wowhead for its suffix and enchant", () => {
+  const alpha = character("Alpha Test");
+  /** @param {number} slot */
+  const statsUrl = (slot) => {
+    const item = alpha.equipped[slot];
+    return itemStatsUrl(item.itemId, parseItemVariant(item.link));
+  };
+  // Defender's Leather Helm, crafted.
+  assertEquals(statsUrl(1), itemDataUrl(252455));
+  // Barbaric Harness, crafted and enchanted.
+  assertEquals(statsUrl(5), `${itemDataUrl(5739)}&ench=8487`);
+  // Potent Bands of the Beast.
+  assertEquals(statsUrl(9), `${itemDataUrl(15172)}&bonus=12752`);
+  // Mograine's Might: a modifier, but no bonus ID.
+  assertEquals(statsUrl(16), itemDataUrl(7723));
+});
+
+Deno.test("fixture: enchants and bonus IDs across the account", () => {
+  const links = new Set(
+    snapshot.characters.flatMap((c) =>
+      [
+        ...c.bags.flatMap((bag) => bag.slots),
+        ...(c.bank ?? []).flatMap((tab) => tab.slots),
+        ...Object.values(c.equipped),
+        ...c.mail,
+      ].map((item) => item?.link)
+    ),
+  );
+  const variants = [...links].map(parseItemVariant);
+  // Counted in the fixture's links by hand: 10 have an enchant, 4 have one bonus ID, none more.
+  assertEquals(variants.filter((v) => v.enchantId !== undefined).length, 10);
+  assertEquals(variants.filter((v) => v.bonusIds.length === 1).length, 4);
+  assertEquals(variants.filter((v) => v.bonusIds.length > 1).length, 0);
 });
