@@ -54,4 +54,7 @@ You need Python 3, [uv](https://docs.astral.sh/uv/) and [Deno](https://deno.com)
 - Once, to get the browser for the end-to-end tests: `uv run playwright install chromium`
 - Run all checks and tests: `deno task check`
 
+How Syndicator lays out its save file, and which parts the site reads:
+[docs/syndicator-format.md](docs/syndicator-format.md).
+
 Not affiliated with Blizzard Entertainment or Wowhead. License: GPL-3.0.
