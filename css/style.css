@@ -747,6 +747,21 @@ a.slot {
   color: var(--text-dim);
 }
 
+#item-sheet .stats {
+  clear: left;
+  margin: 0.5rem 0 0.75rem;
+}
+
+#item-sheet .stats ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#item-sheet .stats-note {
+  color: var(--text-dim);
+}
+
 #item-sheet .slot-count {
   clear: left;
 }

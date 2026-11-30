@@ -5,15 +5,17 @@
 
 import { element } from "../dom.js";
 import { itemInitials } from "../items.js";
-import { iconUrl, itemPageUrl } from "../wowhead.js";
+import { parseItemVariant } from "../syndicator.js";
+import { iconUrl, itemPageUrl, itemVariantParams } from "../wowhead.js";
 
 /** @typedef {import("../types.js").Item} Item */
 
 /**
  * A slot with an item works as a button that opens the item sheet; an empty slot is a dimmed
  * square that screen readers skip. The button is a link to the item's Wowhead page, because
- * Wowhead's tooltip script only shows tooltips on links (spec §6.10). A click, Enter or Space
- * opens the sheet and stays on the site; a middle-click opens Wowhead in a new tab.
+ * Wowhead's tooltip script only shows tooltips on links (spec §6.10). The link's `data-wowhead`
+ * gives the script the item's suffix and enchant, so the tooltip has this copy's stats. A click,
+ * Enter or Space opens the sheet and stays on the site; a middle-click opens Wowhead in a new tab.
  * @param {Item | null} item
  * @param {(item: Item) => void} onOpen
  * @returns {HTMLElement}
@@ -28,6 +30,8 @@ export function slotElement(item, onOpen) {
   const link = element("a");
   link.className = "slot";
   link.href = itemPageUrl(item.itemId);
+  const variant = itemVariantParams(parseItemVariant(item.link));
+  if (variant !== "") link.dataset.wowhead = variant;
   link.setAttribute("role", "button");
   link.dataset.itemId = String(item.itemId);
   if (item.quality !== undefined) link.dataset.quality = String(item.quality);

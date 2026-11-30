@@ -1,12 +1,14 @@
 // The only place that knows Wowhead's addresses and answers (spec §3, §6.10): the item page, the
 // item data, the icons and the tooltip script. Wowhead's answers are checked here before the site
-// uses them, and their `tooltip` HTML is never read.
+// uses them. Their `tooltip` HTML is only read here, for the item's stats, and turned into plain
+// text lines; it never goes on the page.
 
 import { fallbackName } from "./items.js";
 
 /** @typedef {import("./types.js").Snapshot} Snapshot */
 /** @typedef {import("./types.js").Item} Item */
 /** @typedef {import("./types.js").Container} Container */
+/** @typedef {import("./syndicator.js").ItemVariant} ItemVariant */
 
 /** @typedef {{ name: string, quality: number, icon: string, fetchedAt: number }} ItemInfo */
 
@@ -41,6 +43,33 @@ export function itemPageUrl(itemId) {
  */
 export function itemDataUrl(itemId) {
   return `https://nether.wowhead.com/tooltip/item/${itemId}?dataEnv=16&locale=0`;
+}
+
+/**
+ * The bonus IDs and the enchant the way Wowhead takes them: in the item data address, and in the
+ * `data-wowhead` attribute its tooltip script reads from a link.
+ * @param {ItemVariant} variant
+ * @returns {string} e.g. "bonus=12752&ench=8487", or "" when the item has neither
+ */
+export function itemVariantParams(variant) {
+  /** @type {string[]} */
+  const params = [];
+  if (variant.bonusIds.length > 0) params.push(`bonus=${variant.bonusIds.join(":")}`);
+  if (variant.enchantId !== undefined) params.push(`ench=${variant.enchantId}`);
+  return params.join("&");
+}
+
+/**
+ * The item data address with the enchant and bonus IDs added, so that Wowhead's tooltip has the
+ * stats of this copy of the item: a random suffix's stats and the enchant (spec §6.10). Without
+ * them it is the same address as itemDataUrl.
+ * @param {number} itemId
+ * @param {ItemVariant} variant
+ * @returns {string}
+ */
+export function itemStatsUrl(itemId, variant) {
+  const params = itemVariantParams(variant);
+  return params === "" ? itemDataUrl(itemId) : `${itemDataUrl(itemId)}&${params}`;
 }
 
 /**
@@ -79,6 +108,89 @@ export function isItemInfo(value) {
     typeof quality === "number" && Number.isInteger(quality) && quality >= 0 && quality <= 7 &&
     typeof icon === "string" && ICON_NAME.test(icon) &&
     typeof fetchedAt === "number" && Number.isFinite(fetchedAt) && fetchedAt >= 0;
+}
+
+/** A longer tooltip isn't read. Real ones are 1 to 3 KB. */
+const MAX_TOOLTIP_LENGTH = 20_000;
+
+/** The named character codes Wowhead's tooltips use. */
+const NAMED_CHARACTERS = new Map([
+  ["amp", "&"],
+  ["lt", "<"],
+  ["gt", ">"],
+  ["quot", '"'],
+  ["apos", "'"],
+  ["nbsp", " "],
+]);
+
+/**
+ * Turns character codes like `&lt;` and `&#65;` into the characters. A code it doesn't know stays
+ * as it is.
+ * @param {string} text
+ * @returns {string}
+ */
+function decodeCharacters(text) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (code, name) => {
+    if (!name.startsWith("#")) return NAMED_CHARACTERS.get(name.toLowerCase()) ?? code;
+    const point = name[1] === "x" || name[1] === "X"
+      ? parseInt(name.slice(2), 16)
+      : Number(name.slice(1));
+    return point <= 0x10ffff ? String.fromCodePoint(point) : code;
+  });
+}
+
+/**
+ * Splits tooltip HTML into lines of plain text: a line ends at each `<br>` and table cell. Tags
+ * and comments are left out, and empty lines are dropped.
+ * @param {string} html
+ * @returns {string[]}
+ */
+function textLines(html) {
+  return html.split(/<br\s*\/?>|<\/t[dh]>/i)
+    .map((line) => decodeCharacters(line.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim())
+    .filter((line) => line !== "");
+}
+
+/**
+ * Reads the item's stats out of the `tooltip` HTML in Wowhead's answer, as plain text lines in the
+ * tooltip's order: weapon damage and speed, armor, "+X Stat" lines, green bonuses and the
+ * enchant, then the "Equip:" lines. Wowhead marks where the stats start and end with the comments
+ * `<!--rf-->` and `<!--ps-->`; the "Equip:" lines come after them. An item without stats gives an
+ * empty list, and an answer without a usable tooltip gives null.
+ * @param {unknown} answer Wowhead's JSON, parsed
+ * @returns {string[] | null}
+ */
+export function readItemStats(answer) {
+  if (typeof answer !== "object" || answer === null) return null;
+  const { tooltip } = /** @type {Record<string, unknown>} */ (answer);
+  if (typeof tooltip !== "string" || tooltip.length > MAX_TOOLTIP_LENGTH) return null;
+  const start = tooltip.indexOf("<!--rf-->");
+  const end = start === -1 ? -1 : tooltip.indexOf("<!--ps-->", start);
+  const stats = end === -1 ? [] : textLines(tooltip.slice(start, end));
+  const equip = textLines(end === -1 ? tooltip : tooltip.slice(end))
+    .filter((line) => line.startsWith("Equip:"));
+  return [...stats, ...equip];
+}
+
+/**
+ * Fetches one of Wowhead's answers and parses it. A request that takes longer than `timeoutMs` is
+ * aborted, and so fails.
+ * @param {string} url
+ * @param {(url: string, signal: AbortSignal) => Promise<Response>} fetch has to fail when the
+ *   signal is aborted
+ * @param {number} timeoutMs
+ * @returns {Promise<unknown>} undefined when Wowhead answers with an error status. Throws when
+ *   the request fails or takes too long, or the answer isn't JSON.
+ */
+async function fetchAnswer(url, fetch, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, controller.signal);
+    return response.ok ? await response.json() : undefined;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** At most this many requests to Wowhead run at once (spec §6.10). */
@@ -145,19 +257,13 @@ export function createItemInfoLoader({ cache, fetch, timeoutMs, now, onLoaded, o
    * @param {number} startedIn the generation the request started in
    */
   async function load(itemId, startedIn) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetch(itemDataUrl(itemId), controller.signal);
-      if (!response.ok) return;
-      const info = readItemInfo(await response.json(), now());
+      const info = readItemInfo(await fetchAnswer(itemDataUrl(itemId), fetch, timeoutMs), now());
       if (info === null || startedIn !== generation) return;
       cache.set(itemId, info);
       onLoaded(itemId);
     } catch {
       // The request failed, took too long or the answer isn't JSON. The item keeps its initials.
-    } finally {
-      clearTimeout(timer);
     }
   }
 
@@ -184,6 +290,39 @@ export function createItemInfoLoader({ cache, fetch, timeoutMs, now, onLoaded, o
       waiting.length = 0;
       generation += 1;
     },
+  };
+}
+
+/**
+ * @typedef {object} ItemStatsLoaderOptions
+ * @property {(url: string, signal: AbortSignal) => Promise<Response>} fetch has to fail when the
+ *   signal is aborted, as the browser's fetch does with `{ signal }`
+ * @property {number} timeoutMs how long a request may take before it is aborted
+ */
+
+/**
+ * Asks Wowhead for an item's stats when the item sheet opens. Good answers are kept by address
+ * until the page is loaded again, so opening the same item again needs no request. A failed
+ * request is tried again the next time.
+ * @param {ItemStatsLoaderOptions} options
+ * @returns {(itemId: number, variant: ItemVariant) => Promise<string[] | null>} gives the stat
+ *   lines from readItemStats, or null when the request failed, took too long or the answer is
+ *   odd. Never throws.
+ */
+export function createItemStatsLoader({ fetch, timeoutMs }) {
+  /** @type {Map<string, string[]>} */
+  const kept = new Map();
+  return async (itemId, variant) => {
+    const url = itemStatsUrl(itemId, variant);
+    const known = kept.get(url);
+    if (known !== undefined) return known;
+    try {
+      const stats = readItemStats(await fetchAnswer(url, fetch, timeoutMs));
+      if (stats !== null) kept.set(url, stats);
+      return stats;
+    } catch {
+      return null;
+    }
   };
 }
 

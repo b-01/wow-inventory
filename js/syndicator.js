@@ -127,6 +127,44 @@ export function parseItemLink(link) {
 }
 
 /**
+ * What makes one copy of an item differ from another: its enchant, and its bonus IDs. A bonus ID
+ * gives the item its random suffix, like "of the Beast", and with it the suffix's stats.
+ * @typedef {object} ItemVariant
+ * @property {number} [enchantId]
+ * @property {number[]} bonusIds
+ */
+
+/** A part of an item link that is an ID: a whole number above 0, digits only. */
+const LINK_ID = /^[1-9]\d*$/;
+
+/**
+ * Reads the enchant and the bonus IDs out of a WoW item link. After `item:` the link has, split
+ * by `:`, the item ID, the enchant ID, 4 gems, the old suffix ID, a unique ID, the level, the
+ * specialisation, a modifier mask, the item context, how many bonus IDs follow, and the bonus IDs.
+ * Modifiers come after them and are left out. A part that doesn't make sense is left out: bonus
+ * IDs all together, because some of them alone would give the wrong stats.
+ * @param {string | undefined} link
+ * @returns {ItemVariant}
+ */
+export function parseItemVariant(link) {
+  /** @type {ItemVariant} */
+  const variant = { bonusIds: [] };
+  const body = link === undefined ? null : /\|Hitem:([^|]*)/.exec(link);
+  if (!body) return variant;
+  const parts = body[1].split(":");
+  const enchant = parts[1] ?? "";
+  if (LINK_ID.test(enchant)) variant.enchantId = Number(enchant);
+  const count = parts[12] ?? "";
+  if (LINK_ID.test(count)) {
+    const ids = parts.slice(13, 13 + Number(count));
+    if (ids.length === Number(count) && ids.every((id) => LINK_ID.test(id))) {
+      variant.bonusIds = ids.map(Number);
+    }
+  }
+  return variant;
+}
+
+/**
  * Turns one Syndicator item record into an Item. Returns null for an empty slot (`{}`), for
  * anything that isn't a table, and for a table with neither an itemID nor a usable item link.
  * @param {LuaValue | undefined} record
