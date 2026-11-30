@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { parseItemLink, toItem } from "../../js/syndicator.js";
+import { parseItemLink, parseItemVariant, toItem } from "../../js/syndicator.js";
 
 Deno.test("parseItemLink reads the Forever |cnIQ format", () =>
   assertEquals(
@@ -103,4 +103,70 @@ Deno.test("toItem leaves out quality and icon that aren't whole numbers", () => 
   });
   assertEquals(item?.quality, 3);
   assertEquals(item !== null && Object.hasOwn(item, "iconFileId"), false);
+});
+
+Deno.test("parseItemVariant finds nothing in a plain link", () =>
+  assertEquals(
+    parseItemVariant("|cnIQ1:|Hitem:6948::::::::42:1484::75:::::::|h[Hearthstone]|h|r"),
+    { bonusIds: [] },
+  ));
+
+Deno.test("parseItemVariant reads the enchant", () =>
+  assertEquals(
+    parseItemVariant(
+      "|cnIQ2:|Hitem:5739:8487:::::::42:1484::::::::Player-0000-00000000:|h[Barbaric Harness]|h|r",
+    ),
+    { enchantId: 8487, bonusIds: [] },
+  ));
+
+Deno.test("parseItemVariant reads the bonus ID of a random suffix", () =>
+  assertEquals(
+    parseItemVariant(
+      "|cnIQ2:|Hitem:15172::::::::42:1484:::1:12752::::::|h[Potent Bands of the Beast]|h|r",
+    ),
+    { bonusIds: [12752] },
+  ));
+
+Deno.test("parseItemVariant leaves out the modifiers after the bonus IDs", () => {
+  assertEquals(
+    parseItemVariant(
+      "|cnIQ2:|Hitem:9808::::::::42:1484::1:1:12745:1:28:6874:::::|h[Superior Leggings of the Sorcerer]|h|r",
+    ),
+    { bonusIds: [12745] },
+  );
+  assertEquals(
+    parseItemVariant(
+      "|cnIQ3:|Hitem:7723::::::::42:1484::1::1:28:5247:::::|h[Mograine's Might]|h|r",
+    ),
+    { bonusIds: [] },
+  );
+});
+
+Deno.test("parseItemVariant reads several bonus IDs and an enchant together", () =>
+  assertEquals(
+    parseItemVariant("|cnIQ2:|Hitem:1:963:::::::42:1484:::3:10:20:30:1:28:5:::::|h[X]|h|r"),
+    { enchantId: 963, bonusIds: [10, 20, 30] },
+  ));
+
+Deno.test("parseItemVariant reads an older link", () =>
+  assertEquals(
+    parseItemVariant("|cff1eff00|Hitem:2589:8487:::::::60:::::|h[Linen Cloth]|h|r"),
+    { enchantId: 8487, bonusIds: [] },
+  ));
+
+Deno.test("parseItemVariant leaves out what isn't a whole number above 0", () => {
+  assertEquals(parseItemVariant(undefined), { bonusIds: [] });
+  assertEquals(parseItemVariant("hello"), { bonusIds: [] });
+  assertEquals(parseItemVariant("|Hitem:1:0:::::::::::::|h[X]|h"), { bonusIds: [] });
+  assertEquals(parseItemVariant("|Hitem:1:-5:::::::::::::|h[X]|h"), { bonusIds: [] });
+  assertEquals(parseItemVariant("|Hitem:1:1e3:::::::::::::|h[X]|h"), { bonusIds: [] });
+  // The links below have this layout, so each of them fails for the reason it shows.
+  assertEquals(parseItemVariant("|Hitem:1:7:::::::::::1:10|h[X]|h"), {
+    enchantId: 7,
+    bonusIds: [10],
+  });
+  // Fewer bonus IDs than the count says, or one that isn't a number: none of them.
+  assertEquals(parseItemVariant("|Hitem:1::::::::::::2:10|h[X]|h"), { bonusIds: [] });
+  assertEquals(parseItemVariant("|Hitem:1::::::::::::2:10:x|h[X]|h"), { bonusIds: [] });
+  assertEquals(parseItemVariant("|Hitem:1::::::::::::x:10|h[X]|h"), { bonusIds: [] });
 });
