@@ -46,6 +46,20 @@ export function itemDataUrl(itemId) {
 }
 
 /**
+ * The bonus IDs and the enchant the way Wowhead takes them: in the item data address, and in the
+ * `data-wowhead` attribute its tooltip script reads from a link.
+ * @param {ItemVariant} variant
+ * @returns {string} e.g. "bonus=12752&ench=8487", or "" when the item has neither
+ */
+export function itemVariantParams(variant) {
+  /** @type {string[]} */
+  const params = [];
+  if (variant.bonusIds.length > 0) params.push(`bonus=${variant.bonusIds.join(":")}`);
+  if (variant.enchantId !== undefined) params.push(`ench=${variant.enchantId}`);
+  return params.join("&");
+}
+
+/**
  * The item data address with the enchant and bonus IDs added, so that Wowhead's tooltip has the
  * stats of this copy of the item: a random suffix's stats and the enchant (spec §6.10). Without
  * them it is the same address as itemDataUrl.
@@ -54,9 +68,8 @@ export function itemDataUrl(itemId) {
  * @returns {string}
  */
 export function itemStatsUrl(itemId, variant) {
-  const bonus = variant.bonusIds.length > 0 ? `&bonus=${variant.bonusIds.join(":")}` : "";
-  const enchant = variant.enchantId === undefined ? "" : `&ench=${variant.enchantId}`;
-  return itemDataUrl(itemId) + bonus + enchant;
+  const params = itemVariantParams(variant);
+  return params === "" ? itemDataUrl(itemId) : `${itemDataUrl(itemId)}&${params}`;
 }
 
 /**

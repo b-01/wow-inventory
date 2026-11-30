@@ -7,6 +7,7 @@ import {
   itemDataUrl,
   itemPageUrl,
   itemStatsUrl,
+  itemVariantParams,
   readItemInfo,
   readItemStats,
   TOOLTIP_SCRIPT_URL,
@@ -347,6 +348,13 @@ Deno.test("withWowheadNames covers the bank, equipped items and guild tabs", () 
   assertEquals(named.characters[0].bank?.[0].slots, [linen]);
   assertEquals(named.characters[0].equipped, { 1: linen });
   assertEquals(named.guilds[0].tabs[0].slots, [linen]);
+});
+
+Deno.test("itemVariantParams gives Wowhead the bonus IDs and the enchant", () => {
+  assertEquals(itemVariantParams({ bonusIds: [] }), "");
+  assertEquals(itemVariantParams({ bonusIds: [12752] }), "bonus=12752");
+  assertEquals(itemVariantParams({ enchantId: 8487, bonusIds: [] }), "ench=8487");
+  assertEquals(itemVariantParams({ enchantId: 963, bonusIds: [10, 20] }), "bonus=10:20&ench=963");
 });
 
 Deno.test("itemStatsUrl adds the bonus IDs and the enchant to the item data address", () => {

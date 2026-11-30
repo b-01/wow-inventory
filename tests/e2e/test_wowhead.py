@@ -278,6 +278,19 @@ def test_the_tooltip_script_loads_on_a_pc(page: Page) -> None:
     expect(page.locator(TOOLTIP_SCRIPT)).to_have_count(0)
 
 
+def test_tiles_give_the_tooltip_the_suffix_and_the_enchant(page: Page) -> None:
+    start(page)
+    open_tab(page, ALPHA, "equipped")
+    doll = page.locator("#paper-doll")
+    # Potent Bands of the Beast, and the enchanted Barbaric Harness.
+    expect(doll.locator('[data-slot="9"] .slot')).to_have_attribute("data-wowhead", "bonus=12752")
+    expect(doll.locator('[data-slot="5"] .slot')).to_have_attribute("data-wowhead", "ench=8487")
+    # Defender's Leather Helm has neither.
+    head = doll.locator('[data-slot="1"] .slot')
+    expect(head).to_have_attribute("data-item-id", "252455")
+    assert head.get_attribute("data-wowhead") is None
+
+
 def test_no_tooltip_script_on_a_phone(
     browser: Browser, browser_context_args: dict[str, Any]
 ) -> None:

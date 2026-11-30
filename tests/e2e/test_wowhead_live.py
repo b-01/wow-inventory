@@ -28,6 +28,14 @@ def test_live_icons_and_a_forever_tooltip(page: Page) -> None:
     expect(tooltip).to_be_visible()
     assert tooltip.inner_text().splitlines()[0] == "Defender's Leather Helm"
 
+    # The suffix's stats come only with the bonus ID from the link.
+    page.mouse.move(0, 0)
+    expect(tooltip).to_be_hidden()
+    page.locator('#paper-doll [data-slot="9"] .slot').hover()
+    expect(tooltip).to_be_visible()
+    expect(tooltip).to_contain_text("Potent Bands of the Beast")
+    expect(tooltip).to_contain_text("+5 Agility")
+
     # The tooltip can cover the tile, so the sheet is opened with the keyboard.
     page.mouse.move(0, 0)
     url = page.url
